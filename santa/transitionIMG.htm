@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Santa Party</title>
+	<style>
+		body{margin:0px;padding:0px;cursor:pointer;}
+.scroll-gallery {
+  position: relative;
+  /* Connect named timelines from child triggers up to the parent */
+  timeline-scope: --t1, --t2, --t3, --t4, --t5, --t6;
+}
+
+.sticky-frame {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.05);
+}
+
+/* First image starts visible and fades out as you scroll past trigger 1 */
+.img-1 {
+  opacity: 1;
+  animation: fadeOut linear both;
+  animation-timeline: --t1;
+  animation-range: exit 0% exit 100%;
+}
+
+/* Subsequent images fade in on entry and fade out on exit */
+.img-2 {
+  animation: fadeInOut linear both;
+  animation-timeline: --t2;
+  animation-range: entry 0% exit 100%;
+}
+
+.img-3 {
+  animation: fadeInOut linear both;
+  animation-timeline: --t3;
+  animation-range: entry 0% exit 100%;
+}
+
+.img-4 {
+  animation: fadeInOut linear both;
+  animation-timeline: --t4;
+  animation-range: entry 0% exit 100%;
+}
+
+.img-5 {
+  animation: fadeInOut linear both;
+  animation-timeline: --t5;
+  animation-range: entry 0% exit 100%;
+}
+
+.img-6 {
+  animation: fadeIn linear both;
+  animation-timeline: --t6;
+  animation-range: entry 0% entry 100%;
+}
+
+/* Scroll trigger blocks */
+.scroll-triggers {
+  margin-top: -100vh; /* Pull triggers up to align with the sticky viewport */
+}
+
+.trigger {
+  height: 100vh;
+}
+
+.trigger-1 { view-timeline-name: --t1; }
+.trigger-2 { view-timeline-name: --t2; }
+.trigger-3 { view-timeline-name: --t3; }
+.trigger-4 { view-timeline-name: --t4; }
+.trigger-5 { view-timeline-name: --t5; }
+.trigger-6 { view-timeline-name: --t6; }
+
+/* Keyframes */
+@keyframes fadeOut {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(1.05); }
+}
+
+@keyframes fadeInOut {
+  0%   { opacity: 0; transform: scale(1.05); }
+  30%  { opacity: 1; transform: scale(1); }
+  70%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.05); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(1.05); }
+  to   { opacity: 1; transform: scale(1); }
+}
+</style>
+</head>
+<body onclick="thisSantaSource()">
+
+<section class="scroll-gallery">
+  <!-- Sticky visual viewport -->
+  <div class="sticky-frame">
+    <img src="santa.png" alt="visual" class="slide img-1">
+    <img src="santa2.png" alt="visual" class="slide img-2">
+    <img src="santa3.png" alt="visual" class="slide img-3">
+    <img src="santa4.png" alt="visual" class="slide img-4">
+    <img src="santa5.png" alt="visual" class="slide img-5">
+    <img src="santa6.png" alt="visual" class="slide img-6">
+  </div>
+
+  <!-- Invisible scroll triggers that drive the timeline -->
+  <div class="scroll-triggers">
+    <div class="trigger trigger-1"></div>
+    <div class="trigger trigger-2"></div>
+    <div class="trigger trigger-3"></div>
+    <div class="trigger trigger-4"></div>
+    <div class="trigger trigger-5"></div>
+    <div class="trigger trigger-6"></div>
+  </div>
+</section>
+
+<script>
+let url="https://l.escape-show.com/christmas/?utm_source=google&utm_medium=cpc&utm_campaign=23199674879&utm_content=827904044362&utm_term=virtual%20games%20christmas%20party&gad_source=1&gad_campaignid=23199674879&gbraid=0AAAAAohIH3x7RINaZxJwu6g0ivzjGh7XM&gclid=CjwKCAiAlKrYBhBuEiwA4o3xo6Jp5DqIN1Osn1lvkGIdwByO9ieye8F1LX9gJeiltEzCpD5H1WGTYxoC4kkQAvD_BwE#main"
+function thisSantaSource() {window.open(url, `_blank`, 'noopenner,noreferrer');}
+</script>
+</body>
+</html>

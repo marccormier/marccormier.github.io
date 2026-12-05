@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSON to HTML Table</title>
+  <style>
+    table { border-collapse: collapse; margin-top: 15px; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background-color: #f4f4f4; }
+    .error { color: red; margin-top: 10px; }
+    button{font-weight:bold;border:2px solid black;}
+    button:hover{box-shadow: 2px 5px 8px;}
+    input{font-size:21px;position:absolute;top:50px;left:80px;width:50px;}
+    label{font-size:29px;}
+  </style>
+</head>
+<body>
+<script type="text/javascript" name="saveAs">
+    const downloadFile = () => {
+const fileName=document.getElementById('fileName').value;
+const link = document.createElement("a");
+const content = fileName+`='`+document.querySelector("textarea").value+`';`;
+// Create blob object with file content
+const file = new Blob([content], { type: 'application/json' });
+link.href = URL.createObjectURL(file);
+link.download = fileName;
+link.click();
+URL.revokeObjectURL(link.href);
+};
+  </script>
+  <center>
+    <h1>Generate Table from JSON</h1>
+    <input type="textarea" id="fileName" value="data" />
+    <label for="textarea" style="position:relative;top:-160px;left:50px;">='</label>
+    <textarea id="jsonInput" rows="10" cols="125">[
+  { "id": 1, "name": "Alice", "role": "Developer" },
+  { "id": 2, "name": "Bob", "role": "Designer" }
+]</textarea>
+<label for="textarea">&nbsp ';</label>
+
+  <br>
+  <button id="convertBtn" style="cursor:pointer;">Generate Table</button>
+<button id="saveAs" onclick="downloadFile()">Save As</button>
+
+
+  <div id="errorMessage" class="error"></div>
+  <div id="tableContainer"></div>
+</center>
+  <script>
+    document.getElementById('convertBtn').addEventListener('click', () => {
+      const rawJson = document.getElementById('jsonInput').value;
+      const container = document.getElementById('tableContainer');
+      const errorDiv = document.getElementById('errorMessage');
+
+      // Reset previous output
+      container.innerHTML = '';
+      errorDiv.textContent = '';
+
+      try {
+        const data = JSON.parse(rawJson);
+
+        if (!Array.isArray(data) || data.length === 0) {
+          throw new Error('JSON must be a non-empty array of objects.');
+        }
+
+        const table = document.createElement('table');
+        const thead = document.createElement('thead');
+        const tbody = document.createElement('tbody');
+
+        // 1. Create table headers from keys of the first object
+        const headers = Object.keys(data[0]);
+        const headerRow = document.createElement('tr');
+        headers.forEach(key => {
+          const th = document.createElement('th');
+          th.textContent = key;
+          headerRow.appendChild(th);
+        });
+        thead.appendChild(headerRow);
+
+        // 2. Create table rows
+        data.forEach(item => {
+          const row = document.createElement('tr');
+          headers.forEach(key => {
+            const td = document.createElement('td');
+            // Use textContent instead of innerHTML to prevent XSS
+            td.textContent = item[key] !== undefined && item[key] !== null ? item[key] : '';
+            row.appendChild(td);
+          });
+          tbody.appendChild(row);
+        });
+
+        table.appendChild(thead);
+        table.appendChild(tbody);
+        container.appendChild(table);
+
+      } catch (err) {
+        errorDiv.textContent = 'Invalid JSON: ' + err.message;
+      }
+    });
+  </script>
+
+</body>
+</html>
