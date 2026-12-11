@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Christmas Calendar</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #14281d;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 12px;
+      width: min(720px, 92vw);
+    }
+    .door {
+      aspect-ratio: 1;
+      border: 2px solid #e6c26f;
+      border-radius: 10px;
+      background: #a8202a;
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 10px;
+    }
+    .door.opened {
+      background: #1f5c3a;
+      border-color: #9be7b5;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .message {
+      margin-top: 16px;
+      min-height: 1.5em;
+      color: #ffd97d;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Christmas Calendar</h1>
+    <h2><a style="float:right;cursor:pointer;" onclick="window.open('https://ici.tou.tv/collection/notre-calendrier-de-l-avent', 'blank')">Films</a></h2>
+    <div id="calendar" class="calendar"></div>
+    <p id="status" class="message"></p>
+  </main>
+
+  <script>
+    const gifts = {
+      1: "Hot cocoa & marshmellows",
+      2: "Holiday movie night",
+      3: "Candy cane treat",
+      5: "Five days into December!"
+    };
+
+    const calendarEl = document.getElementById("calendar");
+    const statusEl = document.getElementById("status");
+    const openedDays = JSON.parse(localStorage.getItem("openedDays") || "[]");
+
+    function isUnlocked(day) {
+      const now = new Date();
+      return now.getMonth() === 11 && now.getDate() >= day;
+    }
+
+    for (let day = 1; day <= 24; day++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "door";
+      const reward = gifts[day] || `Day ${day} surprise!`;
+
+      if (openedDays.includes(day)) {
+        btn.classList.add("opened");
+        btn.textContent = reward;
+      } else {
+        btn.textContent = `Dec ${day}`;
+      }
+
+      btn.addEventListener("click", () => {
+        if (!isUnlocked(day)) {
+          statusEl.textContent = `Dec ${day} unlocks on December ${day}.`;
+          return;
+        }
+        btn.classList.add("opened");
+        btn.textContent = reward;
+        statusEl.textContent = `Opened Dec ${day}: ${reward}`;
+        if (!openedDays.includes(day)) {
+          openedDays.push(day);
+          localStorage.setItem("openedDays", JSON.stringify(openedDays));
+        }
+      });
+
+      calendarEl.appendChild(btn);
+    }
+  </script>
+</body>
+</html>
