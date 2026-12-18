@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paraglider Weather Check</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 2rem auto; padding: 0 1rem; background: #f4f7f9; color: #222; }
+    .bg {
+      background-image: url('bg.png');
+      background-repeat: no-repeat; 
+      background-position: center; 
+      background-attachment: fixed;
+      min-height: 100vh;
+      margin: 0;
+      align-content: center;
+      max-width: 100vw;
+      width: 90%;
+      margin: 0 auto;
+    }
+    h3 {cursor:pointer;}
+    .card { background: #fff; padding: 1.5rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .controls { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    input, button { padding: 0.6rem; font-size: 1rem; border-radius: 6px; border: 1px solid #ccc; }
+    button { background: #0066cc; color: #fff; border: none; cursor: pointer; }
+    button:hover { background: #0052a3; }
+    .status { padding: 0.75rem; border-radius: 6px; font-weight: bold; margin: 1rem 0; text-align: center; }
+    .flyable { background: #d4edda; color: #155724; }
+    .marginal { background: #fff3cd; color: #856404; }
+    .unflyable { background: #f8d7da; color: #721c24; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+    .metric { background: #f8f9fa; padding: 0.75rem; border-radius: 6px; }
+    .metric span { display: block; font-size: 0.85rem; color: #666; }
+    .metric strong { font-size: 1.15rem; }
+  </style>
+</head>
+<body class="bg">
+  <div class="card">
+    <h2>Paraglider Launch Weather</h2>
+
+    <div class="controls">
+      <!-- Default coordinates: Mont Saint-Hilaire / Montreal area -->
+      <input type="number" id="lat" step="0.01" value="45.55" placeholder="Latitude" />
+      <input type="number" id="lon" step="0.01" value="-73.15" placeholder="Longitude" />
+      <button id="fetchBtn">Check Conditions</button>
+    </div>
+
+    <div id="statusBanner" class="status">Click "Check Conditions" to load forecast</div>
+
+    <div class="grid" id="metrics">
+
+      <div class="metric"><span>Sunrise</span><strong id="sunRise">--</strong></div>
+      <div class="metric"><span>Sunset</span><strong id="sunSet">--</strong></div>
+      <div class="metric"><span>Wind (10m)</span><strong id="wind10m">--</strong></div>
+      <div class="metric"><span>Gusts (10m)</span><strong id="gusts">--</strong></div>
+      <div class="metric"><span>Wind Aloft (~1500m / 850hPa)</span><strong id="wind850">--</strong></div>
+      <div class="metric"><span>Wind Aloft (~1000m / 900hPa)</span><strong id="wind900">--</strong></div>
+      <div class="metric"><span>Wind Aloft (~800m / 925hPa)</span><strong id="wind925">--</strong></div>
+      <div class="metric"><span>Wind Aloft (~300m / 975hPa)</span><strong id="wind975">--</strong></div>
+      <div class="metric"><span>Wind Aloft (~110m / 1000hPa)</span><strong id="wind1000">--</strong></div>
+      <div class="metric"><span>Est. Cloudbase (AGL)</span><strong id="cloudbase">--</strong></div>
+      <div class="metric"><span>CAPE (Thermal Potential)</span><strong id="cape">--</strong></div>
+      <div class="metric"><span>Precipitation / Cloud Cover</span><strong id="precipCloud">--</strong></div>
+      <div class="metric"><span>Thermal Potential</span><strong id="thermalPotential">--</strong></div>
+      <div class="metric"><span>Thermal Ceiling (PBL)</span><strong id="pblHeight">--</strong></div>
+      <div class="metric"><span>Pressure MSL</span><strong id="pressureMSL">--</strong></div>
+      <div class="metric"><span>Surface Pressure</span><strong id="surfacePressure">--</strong></div>
+
+    </div>
+
+    <div style="text-align: center; margin-top: 1rem;">
+      <details>
+        <summary><h3 style="display: inline;"><u>Other Links</u></h3></summary>
+        <ul style="list-style: none; padding: 0;">
+          <li><a href="https://www.markschulze.net/winds/">Winds Aloft</a></li>
+          <li><a href="https://www.windy.com">Windy</a></li>
+          <li><a href="https://www.windguru.cz/136057">WindGuru</a></li>
+          <li><a href="https://pararidge.com/fr/map">ParaRidge</a></li>
+          <li><a href="https://imeteo.ca/imeteo/">iMétéo</a></li>
+          <li><a href="https://fly.outdare.app/">Fly OutDare APP</a></li>
+          <li><a href="https://aeroxc.com/widget-generator">AeroXC</a></li>
+          <li><a href="https://paraglidable.com/?lat=39.198&lon=12.041&zoom=4">Paraglidable (EU)</a></li>
+          <li><a href="https://paragliding.app/">ParaGliding Weather APP, Flight instruments, Contests and tracks</a></li>
+        </ul>
+      </details>
+    </div>
+
+  </div>
+    
+    <div style="text-align: center;margin:6px">
+    <a href="versionBeta.html"> <img style="width:25%;" src="../img/BetaVersion.png"> </a>
+    </div>
+
+  <script>
+    const degToCompass = (deg) => {
+      const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+      return dirs[Math.round(deg / 45) % 8];
+    };
+
+    // Extracts "HH:MM" from Open-Meteo's ISO string (e.g., "2026-12-18T07:32")
+    const formatSunTime = (isoString) => {
+      if (!isoString) return "--";
+      return isoString.split("T")[1] || isoString;
+    };
+
+    // Approximate cloudbase in meters using temperature-dewpoint spread (Henning's formula)
+    const estimateCloudbase = (tempC, dewpointC) => {
+      const spread = Math.max(0, tempC - dewpointC);
+      return Math.round(spread * 125);
+    };
+
+    const evaluateFlyability = (wind, gusts, precip, cape) => {
+      if (precip > 0 || gusts > 32 || wind > 24 || cape > 1500) {
+        return { label: "NO-GO: Strong wind, rain, or storm risk", cls: "unflyable" };
+      }
+      if (gusts > 24 || wind > 18 || (gusts - wind) > 10) {
+        return { label: "MARGINAL: Gusty or brisk wind — check site limits", cls: "marginal" };
+      }
+      return { label: "FLYABLE: Light to moderate winds, dry", cls: "flyable" };
+    };
+
+    async function fetchParaglidingWeather() {
+      const lat = document.getElementById("lat").value;
+      const lon = document.getElementById("lon").value;
+      const banner = document.getElementById("statusBanner");
+      banner.textContent = "Loading forecast...";
+      banner.className = "status";
+
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset&hourly=temperature_2m,cape,lifted_index,boundary_layer_height,pressure_msl,surface_pressure,wind_speed_850hPa,wind_direction_850hPa,wind_speed_900hPa,wind_direction_900hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_975hPa,wind_direction_975hPa,wind_speed_1000hPa,wind_direction_1000hPa&current=temperature_2m,dew_point_2m,precipitation,relative_humidity_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&timezone=auto`;
+      
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("API request failed");
+        const data = await res.json();
+        const cur = data.current;
+        const currentHourIndex = new Date().getHours();
+
+        // Read today's sunrise & sunset from data.daily[0]
+        const sunRise = formatSunTime(data.daily?.sunrise?.[0]);
+        const sunSet = formatSunTime(data.daily?.sunset?.[0]);
+
+        const wind850 = data.hourly?.wind_speed_850hPa?.[currentHourIndex] ?? 0;
+        const dir850 = data.hourly?.wind_direction_850hPa?.[currentHourIndex] ?? 0;
+        const wind900 = data.hourly?.wind_speed_900hPa?.[currentHourIndex] ?? 0;
+        const dir900 = data.hourly?.wind_direction_900hPa?.[currentHourIndex] ?? 0;
+        const wind925 = data.hourly?.wind_speed_925hPa?.[currentHourIndex] ?? 0;
+        const dir925 = data.hourly?.wind_direction_925hPa?.[currentHourIndex] ?? 0;
+        const wind975 = data.hourly?.wind_speed_975hPa?.[currentHourIndex] ?? 0;
+        const dir975 = data.hourly?.wind_direction_975hPa?.[currentHourIndex] ?? 0;
+        const wind1000 = data.hourly?.wind_speed_1000hPa?.[currentHourIndex] ?? 0;
+        const dir1000 = data.hourly?.wind_direction_1000hPa?.[currentHourIndex] ?? 0;
+        const cape = data.hourly?.cape?.[currentHourIndex] ?? 0;
+        const pressure_msl = data.hourly?.pressure_msl?.[currentHourIndex] ?? 0;
+        const surface_pressure = data.hourly?.surface_pressure?.[currentHourIndex] ?? 0;
+
+        const cloudbase = estimateCloudbase(cur.temperature_2m, cur.dew_point_2m);
+
+        const evaluateThermals = (isDay, cape, liftedIndex, pblMeters, cloudCover) => {
+          if (!isDay) return "None (Night)";
+          if (cape > 1500 || liftedIndex < -4) return "Overdeveloped / Storm Risk";
+          if (pblMeters < 400 && cape < 50) return "Weak / Stable";
+          if ((pblMeters >= 1200 || cape >= 300 || liftedIndex <= -1) && cloudCover < 85) {
+            return "Strong Thermals";
+          }
+          if (pblMeters >= 700 || cape >= 100) {
+            return "Moderate Thermals";
+          }
+          return "Weak / Light Lift";
+        };
+
+        const pblHeight = data.hourly?.boundary_layer_height?.[currentHourIndex] ?? 0;
+        const liftedIndex = data.hourly?.lifted_index?.[currentHourIndex] ?? 0;
+        const isDay = cur.is_day ?? 1;
+        const thermalRating = evaluateThermals(isDay, cape, liftedIndex, pblHeight, cur.cloud_cover);
+
+        document.getElementById("sunRise").textContent = sunRise;
+        document.getElementById("sunSet").textContent = sunSet;
+        document.getElementById("wind10m").textContent = `${cur.wind_speed_10m} km/h (${degToCompass(cur.wind_direction_10m)})`;
+        document.getElementById("gusts").textContent = `${cur.wind_gusts_10m} km/h`;
+        document.getElementById("wind1000").textContent = `${wind1000} km/h (${degToCompass(dir1000)})`;
+        document.getElementById("wind975").textContent = `${wind975} km/h (${degToCompass(dir975)})`;
+        document.getElementById("wind925").textContent = `${wind925} km/h (${degToCompass(dir925)})`;
+        document.getElementById("wind900").textContent = `${wind900} km/h (${degToCompass(dir900)})`;
+        document.getElementById("wind850").textContent = `${wind850} km/h (${degToCompass(dir850)})`;
+        document.getElementById("cloudbase").textContent = `~${cloudbase} m`;
+        document.getElementById("cape").textContent = `${cape} J/kg`;
+        document.getElementById("precipCloud").textContent = `${cur.precipitation} mm / ${cur.cloud_cover}%`;
+        document.getElementById("thermalPotential").textContent = `${thermalRating} (Lifted Index: ${liftedIndex})`;
+        document.getElementById("pblHeight").textContent = `${Math.round(pblHeight)} m AGL`;
+        document.getElementById("pressureMSL").textContent = `${pressure_msl} hPa`;
+        document.getElementById("surfacePressure").textContent = `${surface_pressure} hPa`;
+
+        const verdict = evaluateFlyability(cur.wind_speed_10m, cur.wind_gusts_10m, cur.precipitation, cape);
+        banner.textContent = verdict.label;
+        banner.className = `status ${verdict.cls}`;
+      } catch (err) {
+        banner.textContent = `Error: ${err.message}`;
+        banner.className = "status unflyable";
+      }
+    }
+
+    document.getElementById("fetchBtn").addEventListener("click", fetchParaglidingWeather);
+  </script>
+</body>
+</html>
