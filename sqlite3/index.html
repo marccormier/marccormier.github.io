@@ -8,6 +8,10 @@
     <link rel="stylesheet" href="common/testing.css"/>
     <style>.loader {border: 16px solid #f3f3f3; border-radius: 50%; border-top: 16px solid #3498db; background:#7F00FF; width: 60px; height: 60px; -webkit-animation: spin 2s linear infinite; /* Safari */ animation: spin 2s linear infinite;} /* Safari */ @-webkit-keyframes spin {0% { -webkit-transform: rotate(0deg); } 100% { -webkit-transform: rotate(360deg); }} @keyframes spin {0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); }}</style>
     <title>sqlite3-kvvfs.js tests</title>
+    <script type="module" src="sqlJS.js"></script>
+    <script src="jswasm/sqlite3.js"></script>
+    <script src="common/SqliteTestUtil.js"></script>
+    <script src="jsstorage.js"></script>
   </head>
   <body>
     <header id='titlebar'><span>sqlite3-kvvfs.js tests</span></header>
@@ -44,8 +48,5 @@
       .toolbar > * { margin: 0.25em; }
       fieldset { border-radius: 0.5em; }
     </style>
-    <script src="jswasm/sqlite3.js"></script>
-    <script src="common/SqliteTestUtil.js"></script>
-    <script src="demo-jsstorage.js"></script>
   </body>
 </html>

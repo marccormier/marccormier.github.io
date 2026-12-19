@@ -37,6 +37,7 @@
 </head>
 <body class="bg">
   <div class="card">
+    <span id="loc" style="float:right;font-size:13px;font-style:italic;text-decoration:underline;"></span>
     <h2>Paraglider Launch Weather</h2>
 
     <div class="controls">
@@ -93,6 +94,15 @@
     </div>
 
   <script>
+    let storedText;
+    fetch('https://ipinfo.io/json?callback') .then(function(response) {
+      response.text().then(function(text) {
+        let storedText = JSON.parse(text);
+        Object.entries(storedText).slice(0, -1).forEach(([key, value]) => {});
+        const loc = document.getElementById("loc");loc.textContent=storedText.loc;
+      });
+    });
+
     const degToCompass = (deg) => {
       const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
       return dirs[Math.round(deg / 45) % 8];
