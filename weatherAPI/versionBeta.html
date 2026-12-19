@@ -8,6 +8,7 @@
     body { font-family: system-ui, sans-serif; max-width: 600px; margin: 2rem auto; padding: 0 1rem; background: #f4f7f9; color: #222; }
     .bg {
       background-image: url('bg.png');
+      background-size:cover;
       background-repeat: no-repeat; 
       background-position: center; 
       background-attachment: fixed;
@@ -19,7 +20,7 @@
       margin: 0 auto;
     }
     h3 {cursor:pointer;}
-    .card { background: #fff; padding: 1.5rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .card { background: #ffffff80; padding: 1.5rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
     .controls { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
     input, button { padding: 0.6rem; font-size: 1rem; border-radius: 6px; border: 1px solid #ccc; }
     button { background: #0066cc; color: #fff; border: none; cursor: pointer; }
@@ -36,83 +37,128 @@
 </head>
 <body class="bg">
   <div class="card">
-    <h2>Paraglider Launch Weather ( <u><a href="https://vitrinelinguistique.oqlf.gouv.qc.ca/fiche-gdt/fiche/8874720/version-beta">Version bêta</a></u> )</h2>
+    <span id="loc" style="float:right;font-size:13px;font-style:italic;text-decoration:underline;"></span>
+    <h2>Paraglider Launch Weather</h2>
 
-      <label for="minutesInput">Refresh every </label>
+          <label for="minutesInput">Refresh every </label>
       <input type="number" id="minutesInput" min="0.1" step="any" value="1" style="width:50px;">
       <label for="minutesInput">(minutes):</label>
       <button id="toggleBtn" type="button">Enable Auto-Refresh</button>
       <p id="status">Auto-refresh is currently <b>OFF</b>.</p>
 
-        <script>
-    const minutesInput = document.getElementById("minutesInput");
-    const toggleBtn = document.getElementById("toggleBtn");
-    const statusText = document.getElementById("status");
+      <div class="controls">
+        <!-- Default coordinates: Mont Saint-Hilaire / Montreal area -->
+        <input type="number" id="lat" step="0.01" value="45.55" placeholder="Latitude" />
+        <input type="number" id="lon" step="0.01" value="-73.15" placeholder="Longitude" />
+        <button id="fetchBtn">Check Conditions</button>
+      </div>
+<!-- -->
+<script>
+const minutesInput = document.getElementById("minutesInput");
+const toggleBtn = document.getElementById("toggleBtn");
+const statusText = document.getElementById("status");
 
-    let refreshTimer = null;
-    let isRunning = false;
-    // 1. Start the timer and switch button to "Disable"
-    function startAutoRefresh(minutes) {
-      const ms = minutes * 60 * 1000;
-      isRunning = true;
+let refreshTimer = null;
+let isRunning = false;
+// 1. Start the timer and switch button to "Disable"
+function startAutoRefresh(minutes) {
+const ms = minutes * 60 * 1000;
+isRunning = true;
 
-      sessionStorage.setItem("autoRefreshActive", "true");
-      sessionStorage.setItem("autoRefreshMinutes", minutes);
+sessionStorage.setItem("autoRefreshActive", "true");
+sessionStorage.setItem("autoRefreshMinutes", minutes);
 
-      minutesInput.value = minutes;
-      minutesInput.disabled = true;
-      toggleBtn.textContent = "Disable Auto-Refresh";
-      statusText.innerHTML = `Auto-refresh is <b>ON</b> (<u>every ${minutes} minute(s)</u>).`;
+minutesInput.value = minutes;
+minutesInput.disabled = true;
+toggleBtn.textContent = "Disable Auto-Refresh";
+statusText.innerHTML = `Auto-refresh is <b>ON</b> (<u>every ${minutes} minute(s)</u>).`;
 
-      refreshTimer = setTimeout(() => {
-        window.location.reload();
+refreshTimer = setTimeout(() => {
+window.location.reload();
       }, ms);
     }
-    // 2. Stop the timer and switch button back to "Enable"
-    function stopAutoRefresh() {
-      clearTimeout(refreshTimer);
-      isRunning = false;
+// 2. Stop the timer and switch button back to "Enable"
+function stopAutoRefresh() {
+clearTimeout(refreshTimer);
+isRunning = false;
 
-      sessionStorage.removeItem("autoRefreshActive");
-      sessionStorage.removeItem("autoRefreshMinutes");
+sessionStorage.removeItem("autoRefreshActive");
+sessionStorage.removeItem("autoRefreshMinutes");
 
-      minutesInput.disabled = false;
-      toggleBtn.textContent = "Enable Auto-Refresh";
-      statusText.innerHTML = "Auto-refresh is currently <b>OFF</b>.";
+minutesInput.disabled = false;
+toggleBtn.textContent = "Enable Auto-Refresh";
+statusText.innerHTML = "Auto-refresh is currently <b>OFF</b>.";
     }
-    // 3. Single button click handler
-    toggleBtn.addEventListener("click", () => {
-      if (isRunning) {
-        stopAutoRefresh();
+// 3. Single button click handler
+toggleBtn.addEventListener("click", () => {
+if (isRunning) {
+stopAutoRefresh();
       } else {
-        const mins = parseFloat(minutesInput.value);
-        if (isNaN(mins) || mins <= 0) {
-          alert("Please enter a valid number greater than 0.");
-          return;
+const mins = parseFloat(minutesInput.value);
+if (isNaN(mins) || mins <= 0) {
+alert("Please enter a valid number greater than 0.");
+return;
         }
-        startAutoRefresh(mins);
+startAutoRefresh(mins);
       }
     });
-    // 4. Resume automatically if active before page reload
+// 4. Resume automatically if active before page reload
 window.addEventListener("DOMContentLoaded", () => {
-  const isActive = sessionStorage.getItem("autoRefreshActive") === "true";
-  const savedMinutes = parseFloat(sessionStorage.getItem("autoRefreshMinutes"));
+const isActive = sessionStorage.getItem("autoRefreshActive") === "true";
+const savedMinutes = parseFloat(sessionStorage.getItem("autoRefreshMinutes"));
 
-  if (isActive && !isNaN(savedMinutes) && savedMinutes > 0) {
-    startAutoRefresh(savedMinutes);
+if (isActive && !isNaN(savedMinutes) && savedMinutes > 0) {
+startAutoRefresh(savedMinutes);
   } else {
-    toggleBtn.disabled = false;
-    toggleBtn.textContent = "Enable Auto-Refresh";
+toggleBtn.disabled = false;
+toggleBtn.textContent = "Enable Auto-Refresh";
   }
 });
-</script>
 
-    <div class="controls">
-      <!-- Default coordinates: Mont Saint-Hilaire / Montreal area -->
-      <input type="number" id="lat" step="0.01" value="" placeholder="Latitude" />
-      <input type="number" id="lon" step="0.01" value="" placeholder="Longitude" />
-      <button id="fetchBtn">Check Conditions</button>
-    </div>
+const defaultLat = 45.55;
+const defaultLon = -73.15;
+
+const latInput = document.getElementById("lat");
+const lonInput = document.getElementById("lon");
+
+// Pre-fill inputs with last known or default coordinates while waiting for GPS
+latInput.value = sessionStorage.getItem("savedLat") || defaultLat;
+lonInput.value = sessionStorage.getItem("savedLon") || defaultLon;
+
+// Save manual edits so clicking "Check Conditions" uses them
+latInput.addEventListener("change", () => sessionStorage.setItem("savedLat", latInput.value));
+lonInput.addEventListener("change", () => sessionStorage.setItem("savedLon", lonInput.value));
+
+function updatePositionAndFetch() {
+  if ("geolocation" in navigator) {
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        latInput.value = position.coords.latitude.toFixed(4);
+        lonInput.value = position.coords.longitude.toFixed(4);
+        let locVal = document.getElementById("loc").textContent;
+        let loc = document.getElementById("loc");loc.innerHTML="Position Aooroximative:<br />Entre<br />"+locVal+"<br />ET<br />"+latInput.value+", "+lonInput.value;
+        sessionStorage.setItem("savedLat", latInput.value);
+        sessionStorage.setItem("savedLon", lonInput.value);
+        fetchParaglidingWeather();
+      },
+      (error) => {
+        console.error("Geolocation failed, using saved/default coordinates:", error.message);
+        fetchParaglidingWeather();
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0 // Forces a fresh GPS reading instead of a cached one
+      }
+    );
+  } else {
+    fetchParaglidingWeather();
+  }
+}
+// Run immediately whenever the page loads or auto-refreshes
+updatePositionAndFetch();
+</script>
+<!-- -->
 
     <div id="statusBanner" class="status">Click "Check Conditions" to load forecast</div>
 
@@ -122,18 +168,31 @@ window.addEventListener("DOMContentLoaded", () => {
       <div class="metric"><span>Sunset</span><strong id="sunSet">--</strong></div>
       <div class="metric"><span>Wind (10m)</span><strong id="wind10m">--</strong></div>
       <div class="metric"><span>Gusts (10m)</span><strong id="gusts">--</strong></div>
+      <div class="metric"><span>Est. Cloudbase (AGL)</span><strong id="cloudbase">--</strong></div>
+      <div class="metric"><span>Precipitation / Cloud Cover</span><strong id="precipCloud">--</strong></div>
+<details>
+<summary>Wind Aloft</summary>  
       <div class="metric"><span>Wind Aloft (~1500m / 850hPa)</span><strong id="wind850">--</strong></div>
       <div class="metric"><span>Wind Aloft (~1000m / 900hPa)</span><strong id="wind900">--</strong></div>
       <div class="metric"><span>Wind Aloft (~800m / 925hPa)</span><strong id="wind925">--</strong></div>
       <div class="metric"><span>Wind Aloft (~300m / 975hPa)</span><strong id="wind975">--</strong></div>
       <div class="metric"><span>Wind Aloft (~110m / 1000hPa)</span><strong id="wind1000">--</strong></div>
-      <div class="metric"><span>Est. Cloudbase (AGL)</span><strong id="cloudbase">--</strong></div>
+      <details><summary>Prediction</summary>
+      <div class="metric"><span>Wind prediction</span><strong id="">--</strong></div>
+    </details>
+</details>
+
       <div class="metric"><span>CAPE (Thermal Potential)</span><strong id="cape">--</strong></div>
-      <div class="metric"><span>Precipitation / Cloud Cover</span><strong id="precipCloud">--</strong></div>
       <div class="metric"><span>Thermal Potential</span><strong id="thermalPotential">--</strong></div>
       <div class="metric"><span>Thermal Ceiling (PBL)</span><strong id="pblHeight">--</strong></div>
+
+<details>
+  <summary>Pressure</summary>
       <div class="metric"><span>Pressure MSL</span><strong id="pressureMSL">--</strong></div>
       <div class="metric"><span>Surface Pressure</span><strong id="surfacePressure">--</strong></div>
+</details>
+      <div class="metric"><span>UV Index</span><strong id="uv_index">--</strong></div>
+      <div class="metric"><span>Isotherme 0°C (ASL / AGL)</span><strong id="freezingLevel">--</strong></div>
 
     </div>
 
@@ -156,50 +215,19 @@ window.addEventListener("DOMContentLoaded", () => {
 
   </div>
     
-    <div style="text-align: center;margin:6px"><img style="width:25%;" src="../img/buildingSite.jpg"></div>
+    <div style="text-align: center;margin:6px">
+    <a href="versionBeta.html"> <img style="width:25%;" src="../img/buildingSite.jpg"> </a>
+    </div>
 
   <script>
-const defaultLat = 45.55;
-const defaultLon = -73.15;
-
-const latInput = document.getElementById("lat");
-const lonInput = document.getElementById("lon");
-
-// Pre-fill inputs with last known or default coordinates while waiting for GPS
-latInput.value = sessionStorage.getItem("savedLat") || defaultLat;
-lonInput.value = sessionStorage.getItem("savedLon") || defaultLon;
-
-// Save manual edits so clicking "Check Conditions" uses them
-latInput.addEventListener("change", () => sessionStorage.setItem("savedLat", latInput.value));
-lonInput.addEventListener("change", () => sessionStorage.setItem("savedLon", lonInput.value));
-
-function updatePositionAndFetch() {
-  if ("geolocation" in navigator) {
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        latInput.value = position.coords.latitude.toFixed(4);
-        lonInput.value = position.coords.longitude.toFixed(4);
-        sessionStorage.setItem("savedLat", latInput.value);
-        sessionStorage.setItem("savedLon", lonInput.value);
-        fetchParaglidingWeather();
-      },
-      (error) => {
-        console.error("Geolocation failed, using saved/default coordinates:", error.message);
-        fetchParaglidingWeather();
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 0 // Forces a fresh GPS reading instead of a cached one
-      }
-    );
-  } else {
-    fetchParaglidingWeather();
-  }
-}
-
-// Run immediately whenever the page loads or auto-refreshes
-updatePositionAndFetch();
+    let storedText;
+    fetch('https://ipinfo.io/json?callback') .then(function(response) {
+      response.text().then(function(text) {
+        let storedText = JSON.parse(text);
+        Object.entries(storedText).slice(0, -1).forEach(([key, value]) => {});
+        const loc = document.getElementById("loc");loc.textContent=storedText.loc;
+      });
+    });
 
     const degToCompass = (deg) => {
       const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
@@ -228,6 +256,13 @@ updatePositionAndFetch();
       return { label: "FLYABLE: Light to moderate winds, dry", cls: "flyable" };
     };
 
+      // Update body background for day vs. night
+    const updateBackground = (isNight) => {
+      document.body.style.backgroundImage = isNight
+       ? "url('bg-night.png')"
+       : "url('bg.png')";
+     };
+
     async function fetchParaglidingWeather() {
       const lat = document.getElementById("lat").value;
       const lon = document.getElementById("lon").value;
@@ -235,7 +270,7 @@ updatePositionAndFetch();
       banner.textContent = "Loading forecast...";
       banner.className = "status";
 
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset&hourly=temperature_2m,cape,lifted_index,boundary_layer_height,pressure_msl,surface_pressure,wind_speed_850hPa,wind_direction_850hPa,wind_speed_900hPa,wind_direction_900hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_975hPa,wind_direction_975hPa,wind_speed_1000hPa,wind_direction_1000hPa&current=temperature_2m,dew_point_2m,precipitation,relative_humidity_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&timezone=auto`;
+const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset&hourly=temperature_2m,cape,lifted_index,boundary_layer_height,pressure_msl,surface_pressure,freezing_level_height,uv_index,wind_speed_850hPa,wind_direction_850hPa,wind_speed_900hPa,wind_direction_900hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_975hPa,wind_direction_975hPa,wind_speed_1000hPa,wind_direction_1000hPa&current=temperature_2m,dew_point_2m,precipitation,relative_humidity_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&timezone=auto`;
       
       try {
         const res = await fetch(url);
@@ -247,6 +282,14 @@ updatePositionAndFetch();
         // Read today's sunrise & sunset from data.daily[0]
         const sunRise = formatSunTime(data.daily?.sunrise?.[0]);
         const sunSet = formatSunTime(data.daily?.sunset?.[0]);
+
+        // Extract numeric hours from "HH:MM" strings for accurate comparison
+        const sunriseHour = parseInt(sunRise.split(":")[0], 10);
+        const sunsetHour = parseInt(sunSet.split(":")[0], 10);
+
+        // Set background: night if before sunrise OR at/after sunset
+        const isNight = currentHourIndex < sunriseHour || currentHourIndex >= sunsetHour;
+        updateBackground(isNight);
 
         const wind850 = data.hourly?.wind_speed_850hPa?.[currentHourIndex] ?? 0;
         const dir850 = data.hourly?.wind_direction_850hPa?.[currentHourIndex] ?? 0;
@@ -261,6 +304,14 @@ updatePositionAndFetch();
         const cape = data.hourly?.cape?.[currentHourIndex] ?? 0;
         const pressure_msl = data.hourly?.pressure_msl?.[currentHourIndex] ?? 0;
         const surface_pressure = data.hourly?.surface_pressure?.[currentHourIndex] ?? 0;
+        const freezingASL = data.hourly?.freezing_level_height?.[currentHourIndex] ?? 0;
+        const uv_index = data.hourly?.uv_index?.[currentHourIndex] ?? 0;
+
+        if (freezingASL !== null && freezingASL !== undefined) {
+          const freezingAGL = Math.max(0, Math.round(freezingASL - data.elevation));
+          document.getElementById("freezingLevel").textContent =
+           `${Math.round(freezingASL)} m ASL (~${freezingAGL} m AGL)`;
+         } else {document.getElementById("freezingLevel").textContent = "0 m (Below surface)";}
 
         const cloudbase = estimateCloudbase(cur.temperature_2m, cur.dew_point_2m);
 
@@ -298,6 +349,7 @@ updatePositionAndFetch();
         document.getElementById("pblHeight").textContent = `${Math.round(pblHeight)} m AGL`;
         document.getElementById("pressureMSL").textContent = `${pressure_msl} hPa`;
         document.getElementById("surfacePressure").textContent = `${surface_pressure} hPa`;
+        document.getElementById("uv_index").textContent = `${uv_index}`;
 
         const verdict = evaluateFlyability(cur.wind_speed_10m, cur.wind_gusts_10m, cur.precipitation, cape);
         banner.textContent = verdict.label;
@@ -309,6 +361,7 @@ updatePositionAndFetch();
     }
 
     document.getElementById("fetchBtn").addEventListener("click", fetchParaglidingWeather);
+    window.addEventListener("DOMContentLoaded", fetchParaglidingWeather);
   </script>
 </body>
 </html>
