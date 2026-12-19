@@ -55,19 +55,23 @@
       <div class="metric"><span>Sunset</span><strong id="sunSet">--</strong></div>
       <div class="metric"><span>Wind (10m)</span><strong id="wind10m">--</strong></div>
       <div class="metric"><span>Gusts (10m)</span><strong id="gusts">--</strong></div>
+      <div class="metric"><span>Est. Cloudbase (AGL)</span><strong id="cloudbase">--</strong></div>
+      <div class="metric"><span>Precipitation / Cloud Cover</span><strong id="precipCloud">--</strong></div>
+
       <div class="metric"><span>Wind Aloft (~1500m / 850hPa)</span><strong id="wind850">--</strong></div>
       <div class="metric"><span>Wind Aloft (~1000m / 900hPa)</span><strong id="wind900">--</strong></div>
       <div class="metric"><span>Wind Aloft (~800m / 925hPa)</span><strong id="wind925">--</strong></div>
       <div class="metric"><span>Wind Aloft (~300m / 975hPa)</span><strong id="wind975">--</strong></div>
       <div class="metric"><span>Wind Aloft (~110m / 1000hPa)</span><strong id="wind1000">--</strong></div>
-      <div class="metric"><span>Est. Cloudbase (AGL)</span><strong id="cloudbase">--</strong></div>
+
       <div class="metric"><span>CAPE (Thermal Potential)</span><strong id="cape">--</strong></div>
-      <div class="metric"><span>Precipitation / Cloud Cover</span><strong id="precipCloud">--</strong></div>
       <div class="metric"><span>Thermal Potential</span><strong id="thermalPotential">--</strong></div>
       <div class="metric"><span>Thermal Ceiling (PBL)</span><strong id="pblHeight">--</strong></div>
       <div class="metric"><span>Pressure MSL</span><strong id="pressureMSL">--</strong></div>
       <div class="metric"><span>Surface Pressure</span><strong id="surfacePressure">--</strong></div>
+      <div class="metric"><span>UV Index</span><strong id="uv_index">--</strong></div>
       <div class="metric"><span>Isotherme 0°C (ASL / AGL)</span><strong id="freezingLevel">--</strong></div>
+
     </div>
 
     <div style="text-align: center; margin-top: 1rem;">
@@ -144,7 +148,7 @@
       banner.textContent = "Loading forecast...";
       banner.className = "status";
 
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset&hourly=temperature_2m,cape,lifted_index,boundary_layer_height,pressure_msl,surface_pressure,wind_speed_850hPa,wind_direction_850hPa,wind_speed_900hPa,wind_direction_900hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_975hPa,wind_direction_975hPa,wind_speed_1000hPa,wind_direction_1000hPa&current=temperature_2m,dew_point_2m,precipitation,relative_humidity_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,freezing_level_height&timezone=auto`;
+const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset&hourly=temperature_2m,cape,lifted_index,boundary_layer_height,pressure_msl,surface_pressure,freezing_level_height,uv_index,wind_speed_850hPa,wind_direction_850hPa,wind_speed_900hPa,wind_direction_900hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_975hPa,wind_direction_975hPa,wind_speed_1000hPa,wind_direction_1000hPa&current=temperature_2m,dew_point_2m,precipitation,relative_humidity_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&timezone=auto`;
       
       try {
         const res = await fetch(url);
@@ -179,6 +183,7 @@
         const pressure_msl = data.hourly?.pressure_msl?.[currentHourIndex] ?? 0;
         const surface_pressure = data.hourly?.surface_pressure?.[currentHourIndex] ?? 0;
         const freezingASL = data.hourly?.freezing_level_height?.[currentHourIndex] ?? 0;
+        const uv_index = data.hourly?.uv_index?.[currentHourIndex] ?? 0;
 
         if (freezingASL !== null && freezingASL !== undefined) {
           const freezingAGL = Math.max(0, Math.round(freezingASL - data.elevation));
@@ -222,6 +227,7 @@
         document.getElementById("pblHeight").textContent = `${Math.round(pblHeight)} m AGL`;
         document.getElementById("pressureMSL").textContent = `${pressure_msl} hPa`;
         document.getElementById("surfacePressure").textContent = `${surface_pressure} hPa`;
+        document.getElementById("uv_index").textContent = `${uv_index}`;
 
         const verdict = evaluateFlyability(cur.wind_speed_10m, cur.wind_gusts_10m, cur.precipitation, cape);
         banner.textContent = verdict.label;
@@ -237,8 +243,3 @@
   </script>
 </body>
 </html>
-
-<!--
-where should i put this line if i whant it to run on window load to fix the background image src for day or night
-      if (currentHourIndex >= sunSet) {}
--->
