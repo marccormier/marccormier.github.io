@@ -8,6 +8,7 @@
     body { font-family: system-ui, sans-serif; max-width: 600px; margin: 2rem auto; padding: 0 1rem; background: #f4f7f9; color: #222; }
     .bg {
       background-image: url('bg.png');
+      background-size:cover;
       background-repeat: no-repeat; 
       background-position: center; 
       background-attachment: fixed;
@@ -65,7 +66,7 @@
       <div class="metric"><span>Thermal Ceiling (PBL)</span><strong id="pblHeight">--</strong></div>
       <div class="metric"><span>Pressure MSL</span><strong id="pressureMSL">--</strong></div>
       <div class="metric"><span>Surface Pressure</span><strong id="surfacePressure">--</strong></div>
-
+      <div class="metric"><span>Isotherme 0°C (ASL / AGL)</span><strong id="freezingLevel">--</strong></div>
     </div>
 
     <div style="text-align: center; margin-top: 1rem;">
@@ -119,6 +120,13 @@
       return { label: "FLYABLE: Light to moderate winds, dry", cls: "flyable" };
     };
 
+      // Update body background for day vs. night
+    const updateBackground = (isNight) => {
+      document.body.style.backgroundImage = isNight
+       ? "url('bg-night.png')"
+       : "url('bg.png')";
+     };
+
     async function fetchParaglidingWeather() {
       const lat = document.getElementById("lat").value;
       const lon = document.getElementById("lon").value;
@@ -126,7 +134,7 @@
       banner.textContent = "Loading forecast...";
       banner.className = "status";
 
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset&hourly=temperature_2m,cape,lifted_index,boundary_layer_height,pressure_msl,surface_pressure,wind_speed_850hPa,wind_direction_850hPa,wind_speed_900hPa,wind_direction_900hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_975hPa,wind_direction_975hPa,wind_speed_1000hPa,wind_direction_1000hPa&current=temperature_2m,dew_point_2m,precipitation,relative_humidity_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&timezone=auto`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset&hourly=temperature_2m,cape,lifted_index,boundary_layer_height,pressure_msl,surface_pressure,wind_speed_850hPa,wind_direction_850hPa,wind_speed_900hPa,wind_direction_900hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_975hPa,wind_direction_975hPa,wind_speed_1000hPa,wind_direction_1000hPa&current=temperature_2m,dew_point_2m,precipitation,relative_humidity_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,freezing_level_height&timezone=auto`;
       
       try {
         const res = await fetch(url);
@@ -138,6 +146,14 @@
         // Read today's sunrise & sunset from data.daily[0]
         const sunRise = formatSunTime(data.daily?.sunrise?.[0]);
         const sunSet = formatSunTime(data.daily?.sunset?.[0]);
+
+        // Extract numeric hours from "HH:MM" strings for accurate comparison
+        const sunriseHour = parseInt(sunRise.split(":")[0], 10);
+        const sunsetHour = parseInt(sunSet.split(":")[0], 10);
+
+        // Set background: night if before sunrise OR at/after sunset
+        const isNight = currentHourIndex < sunriseHour || currentHourIndex >= sunsetHour;
+        updateBackground(isNight);
 
         const wind850 = data.hourly?.wind_speed_850hPa?.[currentHourIndex] ?? 0;
         const dir850 = data.hourly?.wind_direction_850hPa?.[currentHourIndex] ?? 0;
@@ -152,6 +168,13 @@
         const cape = data.hourly?.cape?.[currentHourIndex] ?? 0;
         const pressure_msl = data.hourly?.pressure_msl?.[currentHourIndex] ?? 0;
         const surface_pressure = data.hourly?.surface_pressure?.[currentHourIndex] ?? 0;
+        const freezingASL = data.hourly?.freezing_level_height?.[currentHourIndex] ?? 0;
+
+        if (freezingASL !== null && freezingASL !== undefined) {
+          const freezingAGL = Math.max(0, Math.round(freezingASL - data.elevation));
+          document.getElementById("freezingLevel").textContent =
+           `${Math.round(freezingASL)} m ASL (~${freezingAGL} m AGL)`;
+         } else {document.getElementById("freezingLevel").textContent = "0 m (Below surface)";}
 
         const cloudbase = estimateCloudbase(cur.temperature_2m, cur.dew_point_2m);
 
@@ -200,6 +223,12 @@
     }
 
     document.getElementById("fetchBtn").addEventListener("click", fetchParaglidingWeather);
+    window.addEventListener("DOMContentLoaded", fetchParaglidingWeather);
   </script>
 </body>
 </html>
+
+<!--
+where should i put this line if i whant it to run on window load to fix the background image src for day or night
+      if (currentHourIndex >= sunSet) {}
+-->
