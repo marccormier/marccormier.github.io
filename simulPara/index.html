@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    .spinner {
+      display: none; /* Hidden by default */
+      background:purple;
+      width: 60px;
+      height: 60px;
+      border: 12px solid #f3f3f3;
+      border-top: 12px solid #3498db;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-top: 10px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body><center>
+  <h1>Simulateur de Parapente</h1>
+  <h1>Créer par:</h1>
+  <h2>Jeremi Pelletier</h2>
+  <h3>avec <a href="https://claude.ai/" style="text-decoration:none;color:black;">Claude.AI</a></h3>
+  <div id="spinner" class="spinner"></div>
+  <h4 id="linkSrc"></h4>
+
+  <script>
+    const spinner = document.getElementById("spinner");
+    const res = document.getElementById("linkSrc");
+    const linkSrc = "https://claude.ai/artifact/14uahPN2jnFSMt6Z8LVtCz";
+    window.addEventListener("load", () => {
+      spinner.style.display = "block";
+      setTimeout(() => {
+        spinner.style.display = "none";
+        res.innerHTML = "<p>Si le simulateur n'a pas démarrer<br><br><a href='https://claude.ai/artifact/14uahPN2jnFSMt6Z8LVtCz'>Cliquer ICI !</a></p>";
+        window.open(linkSrc, "_blank");
+      }, 10000);
+    });
+  </script>
+
+</center></body>
+</html>

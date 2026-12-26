@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Holiday Countdowns | MarcCormier.github.io</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    .holiday-card { border: 1px solid #ccc; padding: 15px; margin-bottom: 10px; border-radius: 5px; }
+    .timer { font-size: 1.5em; font-weight: bold; color: black; }
+  </style>
+</head>
+<body>
+  <div id="countdown-container"></div>
+  <p id="footer"></p>
+  <script>
+    const holidays = [
+      { 
+        name: "Noel", 
+        targetTime: new Date("2026-12-25T00:00:00").getTime(),
+        bgColor: "background: linear-gradient(to right, #009B48, #FFFFFF, #C8102E);",
+        souhait:"Joyeux Noël !"
+      },
+      { 
+        name: "Boxing Day", 
+        targetTime: new Date("2026-12-26T00:00:00").getTime(),
+        souhait:"Joyeux Boxing DAY !"
+      },
+      { 
+        name: "Nouvelle An", 
+        targetTime: new Date("2027-01-01T00:00:00").getTime(),
+        bgColor: "background: linear-gradient(to right, #0A1128, #FFD700, #C0C0C0);",
+        souhait:"Bonne Année !"
+      },
+      { 
+        name: "Saint-Valentin", 
+        targetTime: new Date("2027-02-14T00:00:00").getTime(),
+        bgColor: "background: linear-gradient(to right, #E55451, #E72650, #F4B1BA);",       
+        souhait:"Joyeuse Saint-Valentin !"
+      },
+      { 
+        name: "Vendredi Saint", 
+        targetTime: new Date("2027-03-26T00:00:00").getTime(),
+        souhait:"Joyeux Vendredi Saint !"        
+      },
+      { 
+        name: "Pâques", 
+        targetTime: new Date("2027-03-28T00:00:00").getTime(),
+        bgColor: "background: linear-gradient(to right, #FFFACD, #5A3A22, #FFB6C1);",
+        souhait:"Joyeuse Pâques !"        
+      },
+      { 
+        name: "Lundi de Pâques", 
+        targetTime: new Date("2027-03-29T00:00:00").getTime(),
+        souhait:"Joyeux Lundi de Pâques !"      
+      },
+      { 
+        name: "Fête de la Reine / Fête des Patriotes", 
+        targetTime: new Date("2027-05-24T00:00:00").getTime(),
+        bgColor: "background: linear-gradient(to right, #4B0082, #D4AF37, #9B111E);",
+        souhait:"Joyeuse Fêtes !"        
+      },
+      { 
+        name: "Saint-Jean Baptiste", 
+        targetTime: new Date("2027-06-24T00:00:00").getTime(),
+        bgColor: "background: linear-gradient(to right, #003DA5, #FFFFFF, #005A30);",
+        souhait:"Joyeuse Saint-Jean Baptiste !"        
+      },
+      { 
+        name: "Fête du Canada", 
+        targetTime: new Date("2027-07-01T00:00:00").getTime(),
+        bgColor: "background: linear-gradient(to right, red, white);",
+        souhait:"Joyeuse Fête du CANADA !"        
+      },
+      { 
+        name: "Fête du Travail", 
+        targetTime: new Date("2027-09-06T00:00:00").getTime(),
+        bgColor: "background: linear-gradient(to right, #1B365D, #F8F9FA, #C8102E);",
+        souhait:"Joyeuse Fête !"        
+      },
+      { 
+        name: "Action de Grace", 
+        targetTime: new Date("2027-10-11T00:00:00").getTime(),
+        souhait:"Joyeuse Fête !"        
+      },
+      { 
+        name: "Halloween", 
+        targetTime: new Date("2027-10-31T00:00:00").getTime(),
+        bgColor: "background: linear-gradient(to right, yellow, orange, black);",
+        souhait:"Joyeuse Halloween !"        
+      },
+      { 
+        name: "Jour du Souvenir", 
+        targetTime: new Date("2027-11-11T00:00:00").getTime(),
+        souhait:"Joyeuse Fête !"        
+      }
+    ];
+    const container = document.getElementById("countdown-container");
+    holidays.forEach((holiday, index) => {
+      const card = document.createElement("div");
+      card.className = "holiday-card";
+      card.style =`${holiday.bgColor}`; 
+      card.innerHTML = `
+        <h3><center>${holiday.name}</center></h3>
+        <div class="timer" id="timer-${index}">Loading...</div>`;
+if (holiday?.href) {card.innerHTML += `${holiday.href}`;}
+      container.appendChild(card);
+    });
+  </script>
+  <script>
+const interval = setInterval(() => {
+    const now = new Date().getTime();
+    const twentyFourHours = 24 * 60 * 60 * 1000;
+    holidays.forEach((holiday, index) => {
+        const distance = holiday.targetTime - now;
+        const timerElement = document.getElementById(`timer-${index}`);
+        if (distance < 0) {
+            if (now - holiday.targetTime >= twentyFourHours) {
+                let date = new Date(holiday.targetTime);
+                let nextYear = date.getFullYear() + 1;
+                let month = String(date.getMonth() + 1).padStart(2, "0");
+                let day = String(date.getDate()).padStart(2, "0");
+                let formatted = `${nextYear}-${month}-${day}T00:00:00`;
+                holiday.targetTime = new Date(formatted).getTime();
+            } else {
+                timerElement.innerHTML = holiday.souhait || `Bonne fête (${holiday.name}) !`;
+            }
+            return;
+        }
+        const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+        timerElement.innerHTML = `${days}d ${hours}h ${minutes}m ${seconds}s`;
+    });
+}, 1000);
+</script>
+<script>
+let year = new Date().getFullYear();
+let footer = document.getElementById("footer");
+footer.innerHTML = "&#169; " + year + "&nbsp;<a href='https://marccormier.github.io'>MarcCormier.github.io</a><br>" +
+    "Conception et développement par &nbsp;<a href='https://github.com/marccormier'>Marc Cormier</a><br>" +
+    "Propulsé par JavaScript";
+</script>
+</body>
+</html>

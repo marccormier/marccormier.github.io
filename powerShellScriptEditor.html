@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PowerShell (.ps1) Editor</title>
+  <style>
+    :root {
+      --bg: #012456; /* Classic PowerShell Blue */
+      --panel: #01193b;
+      --border: #1e4682;
+      --text: #eeedf0;
+      --comment: #6a9955;
+      --keyword: #569cd6;
+      --cmdlet: #dcdcaa;
+      --variable: #9cdcfe;
+      --string: #ce9178;
+      --number: #b5cea8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: var(--panel);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* Toolbar */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background-color: #001129;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title {
+      font-weight: 700;
+      color: #61dafb;
+      margin-right: auto;
+      font-size: 1rem;
+    }
+
+    input[type="text"], select, button {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 0.875rem;
+    }
+
+    button {
+/*      cursor: pointer; */
+      cursor: wait;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+
+    button:hover {
+      background: #023680;
+    }
+
+    button.primary {
+      background: #0078d4;
+      border-color: #0078d4;
+    }
+
+    button.primary:hover {
+      background: #106ebe;
+    }
+
+    /* Editor Workspace */
+    .editor-wrapper {
+      position: relative;
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      background-color: var(--bg);
+    }
+
+    .line-numbers {
+      width: 48px;
+      padding: 16px 8px;
+      background-color: var(--panel);
+      color: #6e8ab8;
+      text-align: right;
+      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      font-size: 14px;
+      line-height: 1.5;
+      user-select: none;
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .code-container {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* Shared metrics for exact overlay alignment */
+    #editor, #highlighting {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      padding: 16px;
+      margin: 0;
+      border: 0;
+      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      font-size: 14px;
+      line-height: 1.5;
+      tab-size: 4;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    #editor {
+      z-index: 2;
+      color: #ffffff;
+      background: transparent;
+      caret-color: #ffffff;
+      resize: none;
+      outline: none;
+    }
+
+    #highlighting {
+      z-index: 1;
+      pointer-events: none;
+      color: var(--text);
+    }
+
+    /* Syntax Colors */
+    .tok-comment { color: var(--comment); font-style: italic; }
+    .tok-keyword { color: var(--keyword); font-weight: bold; }
+    .tok-cmdlet  { color: var(--cmdlet); }
+    .tok-var     { color: var(--variable); }
+    .tok-string  { color: var(--string); }
+    .tok-number  { color: var(--number); }
+
+    /* Status Bar */
+    footer {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 16px;
+      background-color: #001129;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: #8ba8d6;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title">PS&gt; PowerShell Editor</div>
+    
+    <input type="text" id="fileName" value="script" placeholder="File name" aria-label="File name" />
+    
+    <select id="snippets" aria-label="Insert Snippet">
+      <option value="">+ Insert Snippet...</option>
+      <option value="param">Param Block</option>
+      <option value="foreach">ForEach-Object Loop</option>
+      <option value="trycatch">Try / Catch Block</option>
+      <option value="function">Advanced Function</option>
+    </select>
+
+    <input type="file" id="fileLoader" accept=".ps1,.psm1,.psd1,.txt" hidden />
+    <button id="openBtn">Open .ps1</button>
+    <button id="copyBtn">Copy</button>
+    <button id="saveBtn" class="primary">Save As script.ps1</button>
+  </header>
+
+  <main class="editor-wrapper">
+    <div class="line-numbers" id="lineNumbers">1</div>
+    <div class="code-container">
+      <textarea id="editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"><#
+.SYNOPSIS
+    Sample PowerShell Script
+#>
+
+[CmdletBinding()]
+param (
+    [string]$TargetPath = "C:\Logs"
+)
+
+$Date = Get-Date -Format "yyyy-MM-dd"
+Write-Host "Scanning $TargetPath on $Date..." -ForegroundColor Cyan
+
+if (Test-Path -Path $TargetPath) {
+    Get-ChildItem -Path $TargetPath | ForEach-Object {
+        Write-Output $_.Name
+    }
+} else {
+    Write-Warning "Path not found: $TargetPath"
+}</textarea>
+      <pre id="highlighting" aria-hidden="true"><code id="highlighting-content"></code></pre>
+    </div>
+  </main>
+
+  <footer>
+    <span id="cursorPos">Ln 1, Col 1</span>
+    <span>Encoding: UTF-8 | CRLF/LF</span>
+  </footer>
+
+  <script>
+    const editor = document.getElementById("editor");
+    const highlighting = document.getElementById("highlighting");
+    const highlightingContent = document.getElementById("highlighting-content");
+    const lineNumbers = document.getElementById("lineNumbers");
+    const fileNameInput = document.getElementById("fileName");
+    const saveBtn = document.getElementById("saveBtn");
+    const openBtn = document.getElementById("openBtn");
+    const fileLoader = document.getElementById("fileLoader");
+    const copyBtn = document.getElementById("copyBtn");
+    const snippets = document.getElementById("snippets");
+    const cursorPos = document.getElementById("cursorPos");
+
+    // Escape HTML characters before injecting into <pre>
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    // Single-pass regex tokenizer for PowerShell syntax
+    function highlightPowerShell(code) {
+      const escaped = escapeHtml(code);
+      const tokenRegex = /(<#[\s\S]*?#>|#[^\n]*)|("(?:``.|[^"\\])*"|'(?:''|[^'])*')|(\$\{[^}]+\}|\$[\w:]+)|\b(param|function|filter|workflow|if|elseif|else|switch|foreach|for|while|do|until|break|continue|return|try|catch|finally|throw|trap|begin|process|end|in|exit)\b|\b([A-Z][a-zA-Z]+-[A-Z][a-zA-Z0-9]+)\b|\b(\d+(?:\.\d+)?)\b/gi;
+
+      return escaped.replace(tokenRegex, (match, comment, str, variable, keyword, cmdlet, num) => {
+        if (comment) return `<span class="tok-comment">${comment}</span>`;
+        if (str) return `<span class="tok-string">${str}</span>`;
+        if (variable) return `<span class="tok-var">${variable}</span>`;
+        if (keyword) return `<span class="tok-keyword">${keyword}</span>`;
+        if (cmdlet) return `<span class="tok-cmdlet">${cmdlet}</span>`;
+        if (num) return `<span class="tok-number">${num}</span>`;
+        return match;
+      });
+    }
+
+    // Update syntax overlay and line numbers
+    function updateEditor() {
+      let text = editor.value;
+      // Add trailing space if ending with newline so <pre> scrolls accurately
+      if (text.endsWith("\n")) text += " ";
+      
+      highlightingContent.innerHTML = highlightPowerShell(text);
+
+      const lines = editor.value.split("\n").length;
+      lineNumbers.innerHTML = Array.from({ length: lines }, (_, i) => i + 1).join("<br>");
+      updateCursorStatus();
+    }
+
+    // Sync scrolling between textarea, highlight layer, and line numbers
+    function syncScroll() {
+      highlighting.scrollTop = editor.scrollTop;
+      highlighting.scrollLeft = editor.scrollLeft;
+      lineNumbers.scrollTop = editor.scrollTop;
+    }
+
+    // Update Line/Column indicator
+    function updateCursorStatus() {
+      const textUntilCursor = editor.value.substring(0, editor.selectionStart);
+      const lines = textUntilCursor.split("\n");
+      const currentLine = lines.length;
+      const currentCol = lines[lines.length - 1].length + 1;
+      cursorPos.textContent = `Ln ${currentLine}, Col ${currentCol}`;
+    }
+
+    // Support Tab key for 4-space indentation
+    editor.addEventListener("keydown", (e) => {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const start = editor.selectionStart;
+        const end = editor.selectionEnd;
+        editor.value = editor.value.substring(0, start) + "    " + editor.value.substring(end);
+        editor.selectionStart = editor.selectionEnd = start + 4;
+        updateEditor();
+      }
+    });
+
+    editor.addEventListener("input", updateEditor);
+    editor.addEventListener("scroll", syncScroll);
+    editor.addEventListener("click", updateCursorStatus);
+    editor.addEventListener("keyup", updateCursorStatus);
+
+    // Dynamic Save As button label & file download
+    fileNameInput.addEventListener("input", () => {
+      const cleanName = fileNameInput.value.trim().replace(/\.ps1$/i, "") || "script";
+      saveBtn.textContent = `Save As ${cleanName}.ps1`;
+    });
+
+    saveBtn.addEventListener("click", () => {
+      const cleanName = fileNameInput.value.trim().replace(/\.ps1$/i, "") || "script";
+      const blob = new Blob([editor.value], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${cleanName}.ps1`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Open local .ps1 file
+    openBtn.addEventListener("click", () => fileLoader.click());
+    fileLoader.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      
+      fileNameInput.value = file.name.replace(/\.ps1$/i, "");
+      saveBtn.textContent = `Save As ${fileNameInput.value}.ps1`;
+
+const reader = new FileReader();
+reader.onload = (event) => {
+editor.value = event.target.result;
+updateEditor();
+};
+reader.readAsText(file);
+});
+// Copy to clipboard
+copyBtn.addEventListener("click", () => {
+navigator.clipboard.writeText(editor.value);
+const originalText = copyBtn.textContent;
+copyBtn.textContent = "Copied!";
+setTimeout(() => (copyBtn.textContent = originalText), 1500);
+});
+//  Code snippets
+const snippetTemplates = {
+param: [CmdletBinding()]\nparam (\n    [Parameter(Mandatory = $true)]\n    [string]$Name\n)\n,
+foreach: foreach ($item in $Collection) {\n    Write-Output $item\n}\n,
+trycatch: try {\n    # Code that may throw an error\n} catch {\n    Write-Error "An error occurred: $_"\n}\n,
+function: function Invoke-CustomAction {\n    [CmdletBinding()]\n    param (\n        [string]$InputObject\n    )\n    process {\n        Write-Output $InputObject\n    }\n}\n
+};
+snippets.addEventListener("change", () => {
+const code = snippetTemplates[snippets.value];
+if (!code) return;
+const start = editor.selectionStart;
+editor.value = editor.value.substring(0, start) + code + editor.value.substring(editor.selectionEnd);
+editor.focus();
+snippets.value = "";
+updateEditor();
+});
+// Initialize on load
+updateEditor();
+</script>
+</body>
+</html>

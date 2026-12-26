@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Casse-tête (Taquin 3x3)</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 50px;
+      background-color: #f4f4f9;
+    }
+    #grille {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      grid-template-rows: repeat(3, 100px);
+      gap: 5px;
+      background-color: #333;
+      padding: 5px;
+      border-radius: 8px;
+    }
+    .tuile {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 2rem;
+      font-weight: bold;
+      background-color: #4a90e2;
+      color: white;
+      border-radius: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .vide {
+      background-color: #222;
+      cursor: default;
+    }
+    button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Casse-tête 3x3</h2>
+  <div id="grille"></div>
+  <button id="melanger">Mélanger</button>
+
+  <script>
+    const grille = document.getElementById('grille');
+    const btnMelanger = document.getElementById('melanger');
+    let etat = [1, 2, 3, 4, 5, 6, 7, 8, 0]; // 0 représente la case vide
+
+    function afficher() {
+      grille.innerHTML = '';
+      etat.forEach((valeur, index) => {
+        const div = document.createElement('div');
+        div.className = valeur === 0 ? 'tuile vide' : 'tuile';
+        div.textContent = valeur === 0 ? '' : valeur;
+        div.addEventListener('click', () => deplacer(index));
+        grille.appendChild(div);
+      });
+    }
+
+    function deplacer(index) {
+      const indexVide = etat.indexOf(0);
+      const ligne = Math.floor(index / 3);
+      const col = index % 3;
+      const ligneVide = Math.floor(indexVide / 3);
+      const colVide = indexVide % 3;
+
+      // Vérifie si la tuile cliquée est adjacente à la case vide
+      const estAdjacent = Math.abs(ligne - ligneVide) + Math.abs(col - colVide) === 1;
+
+      if (estAdjacent) {
+        [etat[index], etat[indexVide]] = [etat[indexVide], etat[index]];
+        afficher();
+        verifierVictoire();
+      }
+    }
+
+    function verifierVictoire() {
+      const gagne = etat.slice(0, 8).every((val, idx) => val === idx + 1);
+      if (gagne) {
+        setTimeout(() => alert('Bravo, casse-tête résolu !'), 100);
+      }
+    }
+
+    function melanger() {
+      // Effectue 100 mouvements valides aléatoires pour garantir un puzzle solvable
+      for (let i = 0; i < 100; i++) {
+        const indexVide = etat.indexOf(0);
+        const voisins = [];
+        if (indexVide % 3 > 0) voisins.push(indexVide - 1);
+        if (indexVide % 3 < 2) voisins.push(indexVide + 1);
+        if (indexVide >= 3) voisins.push(indexVide - 3);
+        if (indexVide < 6) voisins.push(indexVide + 3);
+
+        const choix = voisins[Math.floor(Math.random() * voisins.length)];
+        [etat[indexVide], etat[choix]] = [etat[choix], etat[indexVide]];
+      }
+      afficher();
+    }
+
+    btnMelanger.addEventListener('click', melanger);
+    melanger();
+  </script>
+</body>
+</html>

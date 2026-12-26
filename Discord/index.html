@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discord | MarcCormier.github.io</title>
+  <style>
+    @media only screen and (min-device-width:320px) and (max-device-width:728px) {
+  .bg {
+  background-image: url("discordBanner.png");
+  background-size: contain;
+  background-repeat: no-repeat; /* Prevents the image from tiling */
+}
+}
+    body{margin:0px;padding:0px;}
+    .bg {
+      background-image: url('discordBanner.png');
+ background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+      background-attachment: fixed;
+      min-height: 100vh;
+      margin: 0;
+    }
+    body, input {cursor:pointer;}
+  </style>
+</head>
+<body class="bg" onclick="joinServer();">
+<input type="button" value="Join Server" onclick="joinServer();" style="font-weight:bold;margin-left:10vw;margin-top:1vh;">
+<script>
+	function joinServer() {
+		alert('Connection à La Clairière du Chasseur..'); window.open('https://Discord.gg/PnexfnM6vc', '_self');
+	}
+</script>
+</body>
+</html>

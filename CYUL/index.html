@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title></title>
+  <style>
+    body{margin:0px;padding:0px;}
+    .CYUL{width:40vw;height:50vh;}
+    .flightradar24{width:80vw;height:50vh;}
+  </style>
+</head>
+<body><center>
+<div style="margin: 1rem 0; text-align: center;">
+  <button id="atcBtn" style="background: #1e293b; color: #fff; padding: 0.6rem 1rem; border: none; border-radius: 6px; cursor: pointer; font-size: 0.95rem;">
+    🎧 Listen Live: CYUL Approach (Montreal)
+  </button>
+</div>
+
+<script>
+  document.getElementById("atcBtn").addEventListener("click", () => {
+    const url = "https://www.liveatc.net/hlisten.php?mount=cyul_app&icao=cyul";
+    window.open(
+      url,
+      "LiveATC_CYUL",
+      "width=420,height=320,menubar=no,toolbar=no,location=no,status=no,resizable=yes"
+    );
+  });
+</script>
+<a href="https://www.youtube.com/@mooreequipmentltd.3428?sub_confirmation=1">Subscribe</a><br>
+<!-- 24L -->
+<iframe class="CYUL" src="https://www.youtube.com/embed/dNYbrhZ8Hoo?si=RlsoYeeeOK5x7A5x" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+<!-- 24R -->
+<iframe class="CYUL" src="https://www.youtube.com/embed/LjfjzFQcnu0?si=_xV_b6t4so7mfwPY" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+<!-- Flight Radar 24 -->
+<iframe class="flightradar24" src="https://www.flightradar24.com/45.50,-73.60/10"></iframe>
+</center>
+</body>
+</html>
