@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Node Web mIRC</title>
+  <style>
+    body { font-family: monospace; background: #111; color: #eee; margin: 20px; }
+    #log { height: 400px; overflow-y: scroll; border: 1px solid #444; padding: 10px; background: #000; margin-bottom: 10px; }
+    input, button { font-family: monospace; padding: 6px; background: #222; color: #fff; border: 1px solid #555; }
+    #cmd { width: 70%; }
+  </style>
+</head>
+<body>
+  <div>
+    Server: <input id="host" value="IRC.Undernet.org">
+    Port: <input id="port" value="6667" size="5">
+    Nick: <input id="nick" value="MCBot" size="12">
+    UserName: <input id="userName" value="Politicien" size="12">
+    PassWord: <input id="passWord" type="password" value="" size="12">
+    <button onclick="connectIRC()" style="cursor:wait;">Connect</button>
+  </div>
+  <br>
+  <div id="log"></div>
+  <div>
+    <input id="cmd" placeholder="Type raw IRC command (e.g., JOIN #test or PRIVMSG #test :hello)" onkeydown="if(event.key==='Enter') sendCmd()">
+    <button onclick="sendCmd()">Send</button>
+  </div>
+  <script>
+    const ws = new WebSocket(`ws://${location.host}`);
+    const log = document.getElementById('log');
+    let hasRunOnConnect = false;
+
+    function appendLog(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      appendLog(data.line);
+
+      // Wait for IRC 001 (Welcome) numeric before sending post-connect commands
+      if (!hasRunOnConnect && data.line.includes(' 001 ')) {
+        hasRunOnConnect = true;
+        runOnConnect();
+      }
+    };
+
+    function runOnConnect() {
+      const nick = document.getElementById('nick').value.trim();
+      const user = document.getElementById('userName').value.trim();
+      const pass = document.getElementById('passWord').value.trim();
+
+      // 1. Authenticate with Undernet X if credentials are filled in
+      if (user && pass) {
+        sendRaw(`PRIVMSG X@channels.undernet.org :LOGIN ${user} ${pass}`);
+      }
+
+      // 2. Set user mode +x (hidden host)
+      sendRaw(`MODE ${nick} +x`);
+    }
+
+    function connectIRC() {
+      hasRunOnConnect = false;
+      ws.send(JSON.stringify({
+        type: 'connect',
+        host: document.getElementById('host').value,
+        port: parseInt(document.getElementById('port').value, 10),
+        nick: document.getElementById('nick').value,
+        UserName: document.getElementById('userName').value,
+        PassWord: document.getElementById('passWord').value
+      }));
+    }
+
+    function sendRaw(command) {
+      ws.send(JSON.stringify({ type: 'raw', command }));
+      appendLog(`> ${command}`);
+    }
+
+    function sendCmd() {
+      const input = document.getElementById('cmd');
+      if (!input.value) return;
+      sendRaw(input.value);
+      input.value = '';
+    }
+  </script>
+</body>
+</html>

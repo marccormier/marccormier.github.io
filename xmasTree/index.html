@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>420 XmasTree Decoration</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      display: flex;
+      gap: 40px;
+      padding: 20px;
+      background: #1a2634;
+      color: white;
+    }
+
+    /* Container holding the tree image */
+    #tree-container {
+      position: relative;
+      width: 400px;
+      height: 500px;
+      border: 2px dashed #4a6b82;
+      border-radius: 10px;
+      overflow: hidden;
+      background-color: #0f171e;
+    }
+
+    #tree-container img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none; /* Prevents the image itself from interfering with drop events */
+    }
+
+    /* Ornament box / controls */
+    #controls {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      width: 220px;
+    }
+
+    button {
+      padding: 10px 15px;
+      font-size: 16px;
+      cursor: pointer;
+      background: #2ecc71;
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #27ae60;
+    }
+
+    #ornament-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 15px;
+      min-height: 150px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      align-content: flex-start;
+    }
+
+    /* Styling for the generated tree balls */
+    .tree-ball {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: grab;
+      box-shadow: inset -4px -4px 8px rgba(0, 0, 0, 0.4),
+                  inset 3px 3px 6px rgba(255, 255, 255, 0.6),
+                  0 3px 5px rgba(0, 0, 0, 0.3);
+      position: relative;
+      user-select: none;
+    }
+
+    /* Little gold cap on top of each ball */
+    .tree-ball::before {
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 8px;
+      height: 5px;
+      background: #f1c40f;
+      border-radius: 2px;
+    }
+
+    .tree-ball:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Tree Container with Image -->
+  <div id="tree-container">
+    <!-- Replace src with your own tree image URL or file path -->
+    <img src="xmasTree.png" alt="Christmas Tree">
+  </div>
+
+  <!-- Generator Controls & Holding Box -->
+  <div id="controls">
+    <button id="create-btn">+ Create Random Ball</button>
+    <p>Drag ornaments onto the tree:</p>
+    <div id="ornament-box"></div>
+  </div>
+
+  <script>
+    const mediaQuery = window.matchMedia("(max-width: 768px)");
+    function handleScreenChange(e) {
+      if (e.matches) {
+        // Viewport is 768px or narrower
+        window.open('xmasTree.html', '_self');
+      } else {
+        // Viewport is wider than 768px
+        return;        
+      }
+    }
+    handleScreenChange(mediaQuery);
+    mediaQuery.addEventListener("change", handleScreenChange);
+    /**/
+    const treeContainer = document.getElementById('tree-container');
+    const ornamentBox = document.getElementById('ornament-box');
+    const createBtn = document.getElementById('create-btn');
+
+    let draggedBall = null;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    // 1. Generate a random vibrant HSL color
+    function getRandomColor() {
+      const hue = Math.floor(Math.random() * 360);
+      return `hsl(${hue}, 85%, 55%)`;
+    }
+
+    // 2. Create a new draggable tree ball element
+    function createTreeBall() {
+      const ball = document.createElement('div');
+      ball.classList.add('tree-ball');
+      ball.style.backgroundColor = getRandomColor();
+      ball.draggable = true;
+
+      // Track which ball is being dragged and where the user grabbed it
+      ball.addEventListener('dragstart', (e) => {
+        draggedBall = ball;
+        const rect = ball.getBoundingClientRect();
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+        
+        // Slight delay so the dragged ghost image stays visible while hiding the original
+        setTimeout(() => ball.style.opacity = '0.4', 0);
+      });
+
+      ball.addEventListener('dragend', () => {
+        ball.style.opacity = '1';
+        draggedBall = null;
+      });
+
+      ornamentBox.appendChild(ball);
+    }
+
+    // 3. Allow the tree container to accept dropped elements
+    treeContainer.addEventListener('dragover', (e) => {
+      e.preventDefault(); // Required to allow dropping
+    });
+
+    // 4. Position the ball at the exact drop coordinates inside the tree container
+    treeContainer.addEventListener('drop', (e) => {
+      e.preventDefault();
+      if (!draggedBall) return;
+
+      const containerRect = treeContainer.getBoundingClientRect();
+      
+      // Calculate position relative to the tree container
+      const x = e.clientX - containerRect.left - offsetX;
+      const y = e.clientY - containerRect.top - offsetY;
+
+      draggedBall.style.position = 'absolute';
+      draggedBall.style.left = `${x}px`;
+      draggedBall.style.top = `${y}px`;
+
+      treeContainer.appendChild(draggedBall);
+    });
+
+    // Button click & initial batch of ornaments
+    createBtn.addEventListener('click', createTreeBall);
+    for (let i = 0; i < 6; i++) {
+      createTreeBall();
+    }
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {margin:0px;}
+    #viewport {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #ffffff;
+      touch-action: none;
+      cursor: grab;
+    }
+    #map-content {
+      transform-origin: 0 0;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle, #2b5876, #4e4376);
+      display: grid;
+      place-items: center;
+      color: white;
+      font-family: sans-serif;
+      font-size: 2rem;
+      margin:0px;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <img id="map-content">
+  </div>
+
+  <script>
+    const viewport = document.getElementById('viewport');
+    const content = document.getElementById('map-content');
+    content.src= 'img/zone.png';
+
+    let scale = 1, panX = 0, panY = 0;
+    let isDragging = false, startX = 0, startY = 0;
+
+    function updateTransform() {
+      content.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+    }
+
+    // Zoom toward cursor position
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.15 : 0.85;
+      const newScale = Math.min(Math.max(0.5, scale * zoomFactor), 5);
+
+      const rect = viewport.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      panX = mouseX - (mouseX - panX) * (newScale / scale);
+      panY = mouseY - (mouseY - panY) * (newScale / scale);
+      scale = newScale;
+      updateTransform();
+    }, { passive: false });
+
+    // Pan with pointer
+    viewport.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+      viewport.setPointerCapture(e.pointerId);
+    });
+
+    viewport.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      updateTransform();
+    });
+
+    viewport.addEventListener('pointerup', () => { isDragging = false; });
+  </script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- 1. Essential for proper scaling on mobile devices -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>420 XmasTree Decoration</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column; /* Stacked layout by default for mobile */
+            align-items: center;
+            gap: 20px;
+            padding: 15px;
+            margin: 0;
+            background: #1a2634;
+            color: white;
+            min-height: 100vh;
+        }
+
+        /* Switch back to side-by-side layout on larger screens */
+        @media (min-width: 700px) {
+            body {
+                flex-direction: row;
+                justify-content: center;
+                align-items: flex-start;
+                gap: 40px;
+                padding: 20px;
+            }
+        }
+
+        /* Responsive container holding the tree image */
+        #tree-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 4 / 5; /* Maintains 400x500 proportion on any screen size */
+            max-height: 60vh;    /* Ensures controls stay visible without excessive scrolling */
+            border: 2px dashed #4a6b82;
+            border-radius: 10px;
+            overflow: hidden;
+            background-color: #0f171e;
+        }
+
+        #tree-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        /* Responsive ornament box / controls */
+        #controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        @media (min-width: 700px) {
+            #controls {
+                width: 220px;
+            }
+        }
+
+        #controls p {
+            margin: 0;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 12px 15px;
+            font-size: 16px;
+            cursor: pointer;
+            background: #2ecc71;
+            border: none;
+            border-radius: 6px;
+            color: #fff;
+            font-weight: bold;
+            touch-action: manipulation; /* Prevents double-tap zoom delay on mobile */
+        }
+
+        button:hover {
+            background: #27ae60;
+        }
+
+        #ornament-box {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 15px;
+            min-height: 90px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            align-content: flex-start;
+        }
+
+        /* Styling for the generated tree balls */
+        .tree-ball {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: grab;
+            box-shadow: inset -4px -4px 8px rgba(0, 0, 0, 0.4),
+                        inset 3px 3px 6px rgba(255, 255, 255, 0.6),
+                        0 3px 5px rgba(0, 0, 0, 0.3);
+            position: relative;
+            user-select: none;
+            touch-action: none; /* Crucial: stops screen from scrolling while dragging a ball */
+        }
+
+        /* Little gold cap on top of each ball */
+        .tree-ball::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 5px;
+            background: #f1c40f;
+            border-radius: 2px;
+        }
+
+        .tree-ball:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Tree Container with Image -->
+    <div id="tree-container">
+        <img src="xmasTree.png" alt="Christmas Tree">
+    </div>
+
+    <!-- Generator Controls & Holding Box -->
+    <div id="controls">
+        <button id="create-btn">+ Create Random Ball</button>
+        <p>Drag ornaments onto the tree:</p>
+        <div id="ornament-box"></div>
+    </div>
+
+    <script>
+        const treeContainer = document.getElementById('tree-container');
+        const ornamentBox = document.getElementById('ornament-box');
+        const createBtn = document.getElementById('create-btn');
+
+        let activeBall = null;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        function getRandomColor() {
+            const hue = Math.floor(Math.random() * 360);
+            return `hsl(${hue}, 85%, 55%)`;
+        }
+
+        function createTreeBall() {
+            const ball = document.createElement('div');
+            ball.classList.add('tree-ball');
+            ball.style.backgroundColor = getRandomColor();
+
+            // Pointer events work for both touchscreens and mouse cursors
+            ball.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                activeBall = ball;
+
+                const rect = ball.getBoundingClientRect();
+                offsetX = e.clientX - rect.left;
+                offsetY = e.clientY - rect.top;
+
+                // Move ball to body during drag so it floats freely over containers
+                ball.style.position = 'fixed';
+                ball.style.left = `${rect.left}px`;
+                ball.style.top = `${rect.top}px`;
+                ball.style.zIndex = '1000';
+                document.body.appendChild(ball);
+            });
+
+            ornamentBox.appendChild(ball);
+        }
+
+        // Move the active ball with finger or cursor
+        document.addEventListener('pointermove', (e) => {
+            if (!activeBall) return;
+            activeBall.style.left = `${e.clientX - offsetX}px`;
+            activeBall.style.top = `${e.clientY - offsetY}px`;
+        });
+
+        // Drop the ball when finger lifts or mouse releases
+        document.addEventListener('pointerup', (e) => {
+            if (!activeBall) return;
+
+            const containerRect = treeContainer.getBoundingClientRect();
+            const isInsideTree =
+                e.clientX >= containerRect.left &&
+                e.clientX <= containerRect.right &&
+                e.clientY >= containerRect.top &&
+                e.clientY <= containerRect.bottom;
+
+            activeBall.style.zIndex = '';
+
+            if (isInsideTree) {
+                // Convert coordinates to percentage so balls stay in place if screen rotates/resizes
+                const xPercent = ((e.clientX - containerRect.left - offsetX) / containerRect.width) * 100;
+                const yPercent = ((e.clientY - containerRect.top - offsetY) / containerRect.height) * 100;
+
+                activeBall.style.position = 'absolute';
+                activeBall.style.left = `${xPercent}%`;
+                activeBall.style.top = `${yPercent}%`;
+                treeContainer.appendChild(activeBall);
+            } else {
+                // Return to ornament box if dropped outside the tree
+                activeBall.style.position = 'relative';
+                activeBall.style.left = '';
+                activeBall.style.top = '';
+                ornamentBox.appendChild(activeBall);
+            }
+
+            activeBall = null;
+        });
+
+        createBtn.addEventListener('click', createTreeBall);
+        for (let i = 0; i < 6; i++) {
+            createTreeBall();
+        }
+    </script>
+</body>
+</html>

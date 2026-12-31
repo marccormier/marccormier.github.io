@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Système Solaire | MarcCormier.github.io</title>
+  <script src="../onCSSmediaQuery.js"></script>
+  <script src="8bitSpaceSound.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #05070d;
+      color: #e6edf3;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+    canvas { display: block; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    #hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      background: rgba(13, 17, 23, 0.85);
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 14px 16px;
+      width: 295px;
+      backdrop-filter: blur(6px);
+    }
+    #hud h1 { font-size: 1rem; margin-bottom: 6px; color: #58a6ff; }
+    #sim-date { font-size: 0.82rem; color: #8b949e; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    button {
+      background: #21262d;
+      color: #c9d1d9;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    button:hover { background: #30363d; }
+    button.active { background: #1f6feb; border-color: #388bfd; color: #fff; }
+    #info-panel {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      background: rgba(13, 17, 23, 0.88);
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 14px 16px;
+      width: 280px;
+      display: none;
+    }
+    #info-panel h2 { font-size: 1rem; margin-bottom: 6px; }
+    #info-panel p { font-size: 0.82rem; color: #8b949e; line-height: 1.45; }
+    .hint { font-size: 0.74rem; color: #6e7681; }
+    #link {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: rgba(13, 17, 23, 0.88);
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 14px 16px;
+      width: 280px;
+    }
+    li { list-style: none; }
+  </style>
+</head>
+<body>
+  <canvas id="space"></canvas>
+
+  <button class="menu-btn active" id="menuBtn" aria-label="Toggle navigation" aria-expanded="true">
+    <span class="bar"></span>
+    <span class="bar"></span>
+    <span class="bar"></span>
+  </button>
+
+  <div id="hud">
+    <h1>Exploration du Système Solaire</h1>
+    <div id="sim-date">Loading UTC...</div>
+    <div class="controls" id="speed-controls">
+      <button data-speed="1" class="active">Real-Time (1x)</button>
+      <button data-speed="60">1 Minute / sec</button>
+      <button data-speed="3600">1 Hour / sec</button>
+      <button data-speed="86400">1 Day / sec</button>
+      <button data-speed="2592000">30 Days / sec</button>
+      <button data-speed="31536000">365 Days / sec</button>
+      <button id="reset-now">Sync Now</button>
+    </div>
+    <p class="hint">Scroll to zoom • Drag to pan • Click a planet for details</p>
+  </div>
+
+  <div id="info-panel">
+    <h2 id="planet-name">Planet</h2>
+    <p id="planet-details"></p>
+  </div>
+
+  <div id="link">
+    <li><a href="https://eyes.nasa.gov/apps/solar-system/#/home">Eye On Solar System (NASA)</a></li>
+    <li><a href="https://www.heavens-above.com/">Heavens Above</a></li>
+    <li><a href="https://www.observatoire-interactif.com/ciel/position-lune-temps-reel">Real time Moon Position in the sky</a></li>
+  </div>
+  <script>
+    const menuStyle = document.createElement('style');
+    menuStyle.innerHTML = ".menu-btn {position: fixed; top: 2px; left: 2px; z-index: 1000; background: rgba(34, 34, 34, 0.85); border: 1px solid #444; border-radius: 6px; cursor: pointer; display: flex; flex-direction: column; gap: 5px; padding: 5px;} .bar {width: 26px; height: 3px; background-color: #fff; border-radius: 2px; transition: transform 0.3s ease, opacity 0.3s ease;} .menu-btn.active .bar:nth-child(1) {transform: translateY(8px) rotate(45deg);} .menu-btn.active .bar:nth-child(2) {opacity: 0;} .menu-btn.active .bar:nth-child(3) {transform: translateY(-8px) rotate(-45deg);} #hud[hidden] {display: none;}";
+    document.head.appendChild(menuStyle);
+    const menuBtn = document.getElementById("menuBtn");
+    const hMenu = document.getElementById("hud");
+    menuBtn.addEventListener("click", () => {
+      const isHidden = !hMenu.hidden;
+      hMenu.hidden = isHidden;
+      menuBtn.classList.toggle("active", !isHidden);
+      menuBtn.setAttribute("aria-expanded", String(!isHidden));
+    });
+  </script>
+  <script>
+    const canvas = document.getElementById('space');
+    const ctx = canvas.getContext('2d');
+    const simDateEl = document.getElementById('sim-date');
+    const infoPanel = document.getElementById('info-panel');
+    const planetNameEl = document.getElementById('planet-name');
+    const planetDetailsEl = document.getElementById('planet-details');
+
+    let width, height;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
+    const MS_PER_DAY = 86400000;
+
+    const BODIES = [
+      { name: 'Mercury', a: 0.39, period: 87.97, L0: 252.25, radius: 4, color: '#b1adad', info: 'Closest planet to the Sun. Orbital period: 88 days.' },
+      { name: 'Venus', a: 0.72, period: 224.70, L0: 181.98, radius: 6, color: '#e3bb76', info: 'Hottest planet due to dense CO₂ atmosphere. Orbital period: 225 days.' },
+      {
+        name: 'Earth', a: 1.00, period: 365.256, L0: 100.46, radius: 6.5, color: '#4da6ff',
+        info: '1.00 AU from the Sun. Orbital period: 365.25 days.',
+        bodies: [
+          { name: 'ISS', distPx: 9.5, period: 0.064, L0: 45.0, radius: 1.3, color: '#58a6ff', info: 'International Space Station in Low Earth Orbit (~408 km altitude, ~92 min period).' },
+          { name: 'GRACE-FO', distPx: 11.0, period: 0.066, L0: 110.0, radius: 1.1, color: '#79c0ff', info: 'Twin satellites tracking Earth’s water movement and gravity field (~490 km altitude).' },
+          { name: 'ICESat-2', distPx: 12.2, period: 0.066, L0: 290.0, radius: 1.1, color: '#a5d6ff', info: 'Laser altimeter measuring ice sheet elevation and sea ice thickness (~500 km altitude).' },
+          { name: 'Hubble', distPx: 13.5, period: 0.066, L0: 185.0, radius: 1.3, color: '#f0883e', info: 'Hubble Space Telescope observing deep space from Low Earth Orbit (~540 km altitude).' },
+          {
+            name: 'SpaceX (LEO Shell)',
+            distPx: 14.1,
+            period: 0.066,
+            L0: 75.0,
+            radius: 1.2,
+            color: '#e6edf3',
+            info: 'SpaceX Low Earth Orbit constellation shell (~550 km altitude, ~95.6 min period).',
+            bodies: [
+              { name: 'Starlink-1', distPx: 2.2, period: 0.066, L0: 0.0, radius: 0.7, color: '#79c0ff', info: 'SpaceX Starlink broadband satellite in LEO (~550 km altitude).' },
+              { name: 'Starlink-2', distPx: 2.2, period: 0.066, L0: 120.0, radius: 0.7, color: '#79c0ff', info: 'SpaceX Starlink broadband satellite in LEO (~550 km altitude).' },
+              { name: 'Starlink-3', distPx: 2.2, period: 0.066, L0: 240.0, radius: 0.7, color: '#79c0ff', info: 'SpaceX Starlink broadband satellite in LEO (~550 km altitude).' }
+            ]
+          },
+          { name: 'PACE', distPx: 14.8, period: 0.068, L0: 15.0, radius: 1.1, color: '#56d364', info: 'Monitors ocean color, plankton, aerosols, and clouds (~676 km altitude).' },
+          { name: 'Terra', distPx: 16.0, period: 0.069, L0: 140.0, radius: 1.1, color: '#3fb950', info: 'Flagship Earth Observing System satellite studying land, atmosphere, and climate (~705 km).' },
+          { name: 'Aqua', distPx: 17.2, period: 0.069, L0: 230.0, radius: 1.1, color: '#39c5cf', info: 'Studies Earth’s water cycle, precipitation, and evaporation (~705 km altitude).' },
+          { name: 'Landsat 9', distPx: 18.4, period: 0.069, L0: 320.0, radius: 1.1, color: '#d2a8ff', info: 'Captures high-resolution imagery of Earth’s land surfaces (~705 km altitude).' },
+          { name: 'SWOT', distPx: 19.7, period: 0.071, L0: 75.0, radius: 1.1, color: '#bc8cff', info: 'Surface Water and Ocean Topography mission surveying global surface water (~890 km).' },
+          { name: 'Sentinel-6', distPx: 21.0, period: 0.078, L0: 260.0, radius: 1.1, color: '#ff7b72', info: 'Measures global sea surface height and sea-level rise (~1,336 km altitude).' },
+          { name: 'TEMPO', distPx: 23.5, period: 0.997, L0: 160.0, radius: 1.2, color: '#ffa657', info: 'Monitors North American air pollution hourly from geostationary orbit (~35,786 km altitude, ~24 hr period).' },
+          { name: 'SpaceX (StarLink GeoSat)', distPx: 23.5, period: 0.997, L0: 340.0, radius: 1.1, color: '#58a6ff', info: 'Geostationary satellite at 35,786 km altitude (~24 hr period).' },
+          { name: 'THEMIS-A', distPx: 25.0, period: 1.29, L0: 45.0, radius: 1.0, color: '#a5d6ff', info: 'NASA probe studying Earth’s magnetosphere and auroral substorms in a highly elliptical orbit (~31 hr period).' },
+          { name: 'THEMIS-D', distPx: 25.8, period: 1.14, L0: 165.0, radius: 1.0, color: '#79c0ff', info: 'NASA magnetospheric probe tracking space weather and radiation belts (~27.3 hr period).' },
+          { name: 'THEMIS-E', distPx: 26.6, period: 1.14, L0: 285.0, radius: 1.0, color: '#58a6ff', info: 'NASA probe working in formation with THEMIS-A and D to map energy releases in Earth’s magnetic field (~27.3 hr period).' },
+          { name: 'Nancy Grace Roman Space Telescope', distPx: 33.5, period: 365.256, L0: 100.46, radius: 1.3, color: '#f78166', info: 'NASA wide-field infrared space telescope orbiting the Sun-Earth L2 point (~1.5 million km beyond Earth, opposite the Sun).' },
+          {
+            name: 'Moon', distPx: 28.0, period: 27.32, L0: 218.32, radius: 2.2, color: '#d0d7de',
+            info: 'Earth’s only natural satellite. Orbital period: 27.3 days.',
+            bodies: [
+              { name: 'LRO', distPx: 3.2, period: 0.078, L0: 30.0, radius: 0.7, color: '#58a6ff', info: 'NASA Lunar Reconnaissance Orbiter mapping the Moon since 2009 (~113 min period).' },
+              { name: 'Danuri', distPx: 4.1, period: 0.082, L0: 145.0, radius: 0.7, color: '#79c0ff', info: 'South Korea’s Korea Pathfinder Lunar Orbiter (KPLO) in a 100 km polar orbit (~118 min period).' },
+              { name: 'Chandrayaan-2', distPx: 5.0, period: 0.082, L0: 260.0, radius: 0.7, color: '#ffa657', info: 'ISRO lunar orbiter studying lunar topography and minerals in a 100 km polar orbit.' },
+              { name: 'Queqiao-2', distPx: 6.4, period: 0.50, L0: 85.0, radius: 0.75, color: '#ff7b72', info: 'CNSA lunar relay satellite in a 12-hour highly elliptical frozen lunar orbit.' },
+              { name: 'CAPSTONE', distPx: 8.2, period: 6.50, L0: 210.0, radius: 0.75, color: '#56d364', info: 'NASA/Advanced Space CubeSat testing the Near-Rectilinear Halo Orbit (~6.5-day period).' },
+              { name: 'ARTEMIS P1', distPx: 7.1, period: 1.08, L0: 50.0, radius: 0.75, color: '#d2a8ff', info: 'Former THEMIS-B probe studying solar wind interactions with the Moon in an eccentric ~26 hr lunar orbit.' },
+{ name: 'ARTEMIS P2', distPx: 7.5, period: 1.08, L0: 230.0, radius: 0.75, color: '#bc8cff', info: 'Former THEMIS-C probe measuring lunar magnetic fields and plasma environment in a ~26 hr lunar orbit.' }
+]
+}
+]
+},
+{
+name: 'Mars', a: 1.52, period: 686.98, L0: 355.45, radius: 5, color: '#e27b58',
+info: 'Home to Olympus Mons. Orbital period: 687 days.',
+bodies: [
+{ name: 'Mars Odyssey', distPx: 8.5, period: 0.082, L0: 40.0, radius: 1.0, color: '#79c0ff', info: 'NASA orbiter mapping Mars’s surface minerals and water ice since 2001 (~118 min period).' },
+{ name: 'MRO', distPx: 10.0, period: 0.078, L0: 165.0, radius: 1.1, color: '#58a6ff', info: 'Mars Reconnaissance Orbiter capturing ultra-high-resolution imagery (~112 min period).' },
+{ name: 'Mars Express', distPx: 11.8, period: 0.29, L0: 290.0, radius: 1.0, color: '#ffa657', info: 'ESA orbiter studying Mars’s atmosphere, subsurface water, and Phobos (~7 hr period).' },
+{ name: 'ExoMars TGO', distPx: 13.5, period: 0.083, L0: 110.0, radius: 1.0, color: '#56d364', info: 'ESA/Roscosmos Trace Gas Orbiter analyzing atmospheric methane and gases (~2 hr period).' },
+{ name: 'MAVEN', distPx: 15.2, period: 0.19, L0: 225.0, radius: 1.0, color: '#d2a8ff', info: 'NASA orbiter studying how Mars lost its upper atmosphere to space (~4.5 hr period).' },
+{ name: 'Phobos', distPx: 17.5, period: 0.319, L0: 95.0, radius: 1.6, color: '#c9b39b', info: 'Mars’s larger, innermost moon orbiting every 7 hours 39 minutes.' },
+{ name: 'Deimos', distPx: 21.5, period: 1.263, L0: 240.0, radius: 1.3, color: '#b1adad', info: 'Mars’s smaller outer moon. Orbital period: 30.3 hours.' },
+{ name: 'Hope (EMM)', distPx: 25.5, period: 2.29, L0: 315.0, radius: 1.1, color: '#ff7b72', info: 'UAE Emirates Mars Mission studying Martian weather and climate (~55 hr period).' }
+]
+},
+{
+name: 'Jupiter', a: 5.20, period: 4332.59, L0: 34.40, radius: 13, color: '#d39c7e',
+info: 'Largest planet in the Solar System. Orbital period: 11.86 years.',
+bodies: [
+{ name: 'Io', distPx: 18.0, period: 1.769, L0: 25.0, radius: 1.6, color: '#f2d06b', info: 'Innermost Galilean moon and the most volcanically active body in the Solar System (~1.77-day period).' },
+{ name: 'Europa', distPx: 23.0, period: 3.551, L0: 140.0, radius: 1.5, color: '#d8e2dc', info: 'Icy Galilean moon hiding a global subsurface saltwater ocean (~3.55-day period).' },
+{ name: 'Ganymede', distPx: 29.0, period: 7.155, L0: 255.0, radius: 2.1, color: '#b8b0a2', info: 'Largest moon in the Solar System—bigger than Mercury—with its own magnetic field (~7.15-day period).' },
+{ name: 'Callisto', distPx: 36.5, period: 16.689, L0: 35.0, radius: 1.9, color: '#8d867e', info: 'Outermost Galilean moon with the oldest, most heavily cratered surface known (~16.69-day period).' }
+]
+},
+{
+name: 'Saturn', a: 9.58, period: 10759.2, L0: 49.94, radius: 11, color: '#ead6b8', ring: true,
+info: 'Famous for its extensive ice and rock ring system. Orbital period: 29.45 years.',
+bodies: [
+{ name: 'Titan', distPx: 30.0, period: 15.945, L0: 115.0, radius: 2.1, color: '#e3a857', info: 'Saturn’s largest moon, featuring a dense nitrogen-rich atmosphere and liquid methane lakes (~15.95-day period).' }
+]
+},
+{
+name: 'Uranus', a: 19.20, period: 30688.5, L0: 313.23, radius: 8.5, color: '#b5e3e3',
+info: 'Ice giant rotating on a 98° axial tilt with 29 known moons. Orbital period: 84 years.',
+bodies: [
+// 14 Inner Moons
+{ name: 'Cordelia', distPx: 11.5, period: 0.335, L0: 12.0, radius: 0.7, color: '#9bbcc2', info: 'Innermost known moon of Uranus and inner shepherd of the Epsilon ring (~49,800 km, 8.0 hr period).' },
+{ name: 'Ophelia', distPx: 12.4, period: 0.376, L0: 84.0, radius: 0.7, color: '#9bbcc2', info: 'Outer shepherd moon of Uranus’s Epsilon ring (~53,800 km, 9.0 hr period).' },
+{ name: 'S/2025 U1', distPx: 13.2, period: 0.402, L0: 195.0, radius: 0.65, color: '#79c0ff', info: 'Tiny inner moon discovered by JWST in 2025 orbiting between Ophelia and Bianca (~56,000 km, 9.6 hr period).' },
+{ name: 'Bianca', distPx: 14.0, period: 0.435, L0: 145.0, radius: 0.75, color: '#a5c6cc', info: 'Inner moon in the Portia group (~59,200 km, 10.4 hr period).' },
+{ name: 'Cressida', distPx: 14.8, period: 0.464, L0: 260.0, radius: 0.8, color: '#a5c6cc', info: 'Inner moon in the Portia group (~61,800 km, 11.1 hr period).' },
+{ name: 'Desdemona', distPx: 15.6, period: 0.474, L0: 35.0, radius: 0.75, color: '#a5c6cc', info: 'Inner moon in the Portia group (~62,700 km, 11.4 hr period).' },
+{ name: 'Juliet', distPx: 16.4, period: 0.493, L0: 170.0, radius: 0.85, color: '#b0cfd4', info: 'Inner moon in the Portia group (~64,400 km, 11.8 hr period).' },
+{ name: 'Portia', distPx: 17.2, period: 0.513, L0: 295.0, radius: 0.9, color: '#b0cfd4', info: 'Second-largest inner moon of Uranus (~66,100 km, 12.3 hr period).' },
+{ name: 'Rosalind', distPx: 18.0, period: 0.558, L0: 60.0, radius: 0.75, color: '#a5c6cc', info: 'Inner moon in the Portia group (~69,900 km, 13.4 hr period).' },
+{ name: 'Cupid', distPx: 18.8, period: 0.618, L0: 215.0, radius: 0.65, color: '#9bbcc2', info: 'Small inner moon in the Belinda group (~74,400 km, 14.8 hr period).' },
+{ name: 'Belinda', distPx: 19.6, period: 0.624, L0: 330.0, radius: 0.8, color: '#a5c6cc', info: 'Elongated inner moon of the Belinda group (~75,300 km, 15.0 hr period).' },
+{ name: 'Perdita', distPx: 20.4, period: 0.638, L0: 105.0, radius: 0.7, color: '#9bbcc2', info: 'Inner moon in orbital resonance with Belinda (~76,400 km, 15.3 hr period).' },
+{ name: 'Puck', distPx: 21.6, period: 0.762, L0: 240.0, radius: 0.95, color: '#b8d4d9', info: 'Largest inner moon of Uranus (~86,000 km, 18.3 hr period).' },
+{ name: 'Mab', distPx: 22.8, period: 0.923, L0: 15.0, radius: 0.7, color: '#9bbcc2', info: 'Small inner moon associated with Uranus’s dusty μ ring (~97,700 km, 22.2 hr period).' },
+// 5 Major Moons
+{ name: 'Miranda', distPx: 25.5, period: 1.413, L0: 80.0, radius: 1.3, color: '#d0e2e6', info: 'Innermost and smallest of Uranus’s five major moons, known for extreme cliffs (~129,900 km, 1.41-day period).' },
+{ name: 'Ariel', distPx: 29.0, period: 2.520, L0: 190.0, radius: 1.6, color: '#dcebed', info: 'Brightest and youngest-surfaced major moon of Uranus (~190,900 km, 2.52-day period).' },
+{ name: 'Umbriel', distPx: 33.0, period: 4.144, L0: 305.0, radius: 1.6, color: '#8e9ea3', info: 'Darkest of Uranus’s five major moons (~266,000 km, 4.14-day period).' },
+{ name: 'Titania', distPx: 38.0, period: 8.706, L0: 55.0, radius: 1.9, color: '#cfd9dc', info: 'Largest moon of Uranus and eighth-largest in the Solar System (~436,300 km, 8.71-day period).' },
+{ name: 'Oberon', distPx: 43.5, period: 13.463, L0: 165.0, radius: 1.85, color: '#bfb8b4', info: 'Outermost major moon of Uranus (~583,500 km, 13.46-day period).' },
+// 10 Outer Irregular Moons (negative period = retrograde)
+{ name: 'Francisco', distPx: 50.0, period: -267.1, L0: 20.0, radius: 0.7, color: '#79c0ff', info: 'Innermost irregular retrograde moon of Uranus (~4.28 million km, ~267-day period).' },
+{ name: 'Caliban', distPx: 53.5, period: -579.4, L0: 110.0, radius: 0.85, color: '#79c0ff', info: 'Second-largest retrograde irregular moon of Uranus (~7.17 million km, ~579-day period).' },
+{ name: 'Stephano', distPx: 56.5, period: -677.5, L0: 200.0, radius: 0.7, color: '#79c0ff', info: 'Retrograde irregular moon of Uranus (~7.95 million km, ~677-day period).' },
+{ name: 'S/2023 U1', distPx: 58.5, period: -680.8, L0: 310.0, radius: 0.65, color: '#a5d6ff', info: 'Retrograde irregular moon discovered in 2023 (~7.98 million km, ~681-day period).' },
+{ name: 'Trinculo', distPx: 61.0, period: -748.8, L0: 65.0, radius: 0.65, color: '#79c0ff', info: 'Small retrograde irregular moon of Uranus (~8.50 million km, ~749-day period).' },
+{ name: 'Sycorax', distPx: 65.0, period: -1285.6, L0: 155.0, radius: 0.95, color: '#79c0ff', info: 'Largest irregular moon of Uranus (~12.19 million km, ~3.52-year retrograde period).' },
+{ name: 'Margaret', distPx: 68.5, period: 1655.0, L0: 245.0, radius: 0.7, color: '#56d364', info: 'Only known prograde irregular moon of Uranus (~14.43 million km, ~4.53-year period).' },
+{ name: 'Prospero', distPx: 72.0, period: -1974.0, L0: 335.0, radius: 0.75, color: '#79c0ff', info: 'Distant retrograde irregular moon of Uranus (~16.22 million km, ~5.40-year period).' },
+{ name: 'Setebos', distPx: 75.5, period: -2215.0, L0: 90.0, radius: 0.75, color: '#79c0ff', info: 'Distant retrograde irregular moon of Uranus (~17.52 million km, ~6.06-year period).' },
+{ name: 'Ferdinand', distPx: 79.5, period: -2788.0, L0: 185.0, radius: 0.7, color: '#79c0ff', info: 'Outermost known moon of Uranus (~20.42 million km, ~7.63-year retrograde period).' }
+]
+},
+{
+name: 'Neptune', a: 30.05, period: 60182.0, L0: 304.88, radius: 8.5, color: '#4b70dd',
+info: 'Farthest major planet with supersonic winds and 16 known moons. Orbital period: 164.8 years.',
+bodies: [
+// 7 Inner Regular Moons
+{ name: 'Naiad', distPx: 11.5, period: 0.294, L0: 18.0, radius: 0.75, color: '#79c0ff', info: 'Innermost moon of Neptune (~48,200 km, 7.1 hr period).' },
+{ name: 'Thalassa', distPx: 12.6, period: 0.311, L0: 95.0, radius: 0.8, color: '#79c0ff', info: 'Disc-shaped inner moon of Neptune (~50,100 km, 7.5 hr period).' },
+{ name: 'Despina', distPx: 13.7, period: 0.335, L0: 175.0, radius: 0.85, color: '#8bb8f8', info: 'Inner shepherd moon near Neptune’s Le Verrier ring (~52,500 km, 8.0 hr period).' },
+{ name: 'Galatea', distPx: 15.0, period: 0.429, L0: 255.0, radius: 0.9, color: '#8bb8f8', info: 'Inner shepherd moon of Neptune’s Adams ring (~62,000 km, 10.3 hr period).' },
+{ name: 'Larissa', distPx: 16.5, period: 0.555, L0: 335.0, radius: 0.95, color: '#9ec5fe', info: 'Heavily cratered inner moon of Neptune (~73,500 km, 13.3 hr period).' },
+{ name: 'Hippocamp', distPx: 18.2, period: 0.950, L0: 60.0, radius: 0.7, color: '#79c0ff', info: 'Smallest inner moon of Neptune, discovered in 2013 (~105,300 km, 22.8 hr period).' },
+{ name: 'Proteus', distPx: 20.2, period: 1.122, L0: 145.0, radius: 1.15, color: '#b0c4de', info: 'Largest inner moon of Neptune (~117,600 km, 26.9 hr period).' },
+// Major Retrograde Moon
+{ name: 'Triton', distPx: 25.0, period: -5.877, L0: 220.0, radius: 2.0, color: '#e6c7c2', info: 'Neptune’s largest moon, orbiting retrograde with nitrogen geysers (~354,800 km, 5.88-day period).' },
+// 8 Outer Irregular Moons (negative period = retrograde)
+{ name: 'Nereid', distPx: 32.0, period: 360.14, L0: 40.0, radius: 1.1, color: '#c9d1d9', info: 'Third-largest moon of Neptune with one of the most eccentric orbits known (~5.51 million km, ~360-day period).' },
+{ name: 'Halimede', distPx: 38.0, period: -1879.7, L0: 130.0, radius: 0.75, color: '#79c0ff', info: 'Retrograde irregular moon likely fragmented from Nereid (~16.6 million km, ~5.15-year period).' },
+{ name: 'Sao', distPx: 43.0, period: 2914.1, L0: 215.0, radius: 0.7, color: '#56d364', info: 'Prograde irregular moon in Kozai resonance (~22.2 million km, ~7.98-year period).' },
+{ name: 'S/2002 N 5', distPx: 46.5, period: 3143.0, L0: 300.0, radius: 0.7, color: '#56d364', info: 'Prograde irregular moon in the Sao group (~23.4 million km, ~8.61-year period).' },
+{ name: 'Laomedeia', distPx: 49.5, period: 3167.9, L0: 25.0, radius: 0.7, color: '#56d364', info: 'Prograde irregular moon in the Sao group (~23.6 million km, ~8.67-year period).' },
+{ name: 'Psamathe', distPx: 55.0, period: -9115.9, L0: 115.0, radius: 0.7, color: '#79c0ff', info: 'Distant retrograde irregular moon in the Neso group (~47.6 million km, ~24.96-year period).' },
+{ name: 'Neso', distPx: 59.0, period: -9740.7, L0: 205.0, radius: 0.75, color: '#79c0ff', info: 'Distant retrograde irregular moon (~49.9 million km, ~26.67-year period).' },
+{ name: 'S/2021 N 1', distPx: 63.0, period: -10025.0, L0: 295.0, radius: 0.65, color: '#a5d6ff', info: 'Outermost known moon in the Solar System (~50.7 million km from Neptune, ~27.45-year retrograde period).' }
+]
+},
+{ name: 'Pluton', a: 39.48, period: 90560.0, L0: 238.93, radius: 3.5, color: '#c9b39b', info: 'Largest known dwarf planet in the Kuiper belt. Orbital period: 247.9 years.',
+          bodies: [
+            { name: 'Charon', distPx: 9.0, period: 6.387, L0: 45.0, radius: 1.7, color: '#b8b0a8', info: 'Pluto’s largest moon, nearly half Pluto’s diameter, forming a binary system (~19,590 km, 6.39-day period).' },
+            { name: 'Styx', distPx: 14.5, period: 20.161, L0: 115.0, radius: 0.65, color: '#8b949e', info: 'Smallest known moon of Pluto, orbiting between Charon and Nix (~42,650 km, 20.16-day period).' },
+            { name: 'Nix', distPx: 18.0, period: 24.855, L0: 200.0, radius: 0.85, color: '#d0d7de', info: 'Inner small moon of Pluto with a chaotic rotational tumble (~48,690 km, 24.85-day period).' },
+            { name: 'Kerberos', distPx: 22.0, period: 32.168, L0: 285.0, radius: 0.7, color: '#9ea7b3', info: 'Dark-surfaced small moon orbiting between Nix and Hydra (~57,780 km, 32.17-day period).' },
+            { name: 'Hydra', distPx: 26.0, period: 38.202, L0: 15.0, radius: 0.9, color: '#e6edf3', info: 'Outermost known moon of Pluto with a bright water-ice surface (~64,740 km, 38.20-day period).' }
+          ]
+ }
+];
+const stars = Array.from({ length: 280 }, () => ({
+x: Math.random(),
+y: Math.random(),
+size: Math.random() * 1.5 + 0.3,
+alpha: Math.random() * 0.7 + 0.3
+}));
+let zoom = 95;
+let offsetX = 0;
+let offsetY = 0;
+let timeMultiplier = 1;
+let simTimeMs = Date.now();
+let lastFrameMs = performance.now();
+let selectedPlanet = null;
+let isFollowing = false;
+function scaleAU(au) {
+return Math.pow(au, 0.58) * zoom;
+}
+document.querySelectorAll('#speed-controls button[data-speed]').forEach(btn => {
+btn.addEventListener('click', () => {
+document.querySelectorAll('#speed-controls button').forEach(b => b.classList.remove('active'));
+btn.classList.add('active');
+timeMultiplier = Number(btn.dataset.speed);
+});
+});
+document.getElementById('reset-now').addEventListener('click', () => {
+simTimeMs = Date.now();
+timeMultiplier = 1;
+document.querySelectorAll('#speed-controls button').forEach(b => b.classList.remove('active'));
+document.querySelector('[data-speed="1"]').classList.add('active');
+});
+let isDragging = false;
+let didDrag = false;
+let dragStart = { x: 0, y: 0 };
+canvas.addEventListener('mousedown', e => {
+isDragging = true;
+didDrag = false;
+dragStart = { x: e.clientX - offsetX, y: e.clientY - offsetY };
+});
+window.addEventListener('mousemove', e => {
+if (!isDragging) return;
+const nextX = e.clientX - dragStart.x;
+const nextY = e.clientY - dragStart.y;
+if (Math.hypot(nextX - offsetX, nextY - offsetY) > 3) {
+didDrag = true;
+isFollowing = false;
+}
+offsetX = nextX;
+offsetY = nextY;
+});
+window.addEventListener('mouseup', () => {
+isDragging = false;
+});
+canvas.addEventListener('wheel', e => {
+e.preventDefault();
+const factor = e.deltaY < 0 ? 1.15 : 0.87;
+const newZoom = Math.min(Math.max(zoom * factor, 22), 8000);
+const actualFactor = newZoom / zoom;
+if (!isFollowing) {
+const mouseXFromCenter = e.clientX - width / 2;
+const mouseYFromCenter = e.clientY - height / 2;
+offsetX = mouseXFromCenter - (mouseXFromCenter - offsetX) * actualFactor;
+offsetY = mouseYFromCenter - (mouseYFromCenter - offsetY) * actualFactor;
+}
+zoom = newZoom;
+}, { passive: false });
+function findHitBody(bodies, clickX, clickY) {
+for (const body of bodies) {
+if (body.bodies && Array.isArray(body.bodies)) {
+const childHit = findHitBody(body.bodies, clickX, clickY);
+if (childHit) return childHit;
+}
+if (
+body.screenPos &&
+Math.hypot(clickX - body.screenPos.x, clickY - body.screenPos.y) <= (body.currentRadius || body.radius) + 6
+) {
+return body;
+}
+}
+return null;
+}
+canvas.addEventListener('click', e => {
+if (didDrag) return;
+const hit = findHitBody(BODIES, e.clientX, e.clientY);
+if (hit) {
+selectedPlanet = hit;
+isFollowing = true;
+planetNameEl.textContent = hit.name;
+planetNameEl.style.color = hit.color;
+const distText = hit.a ? `Distance: ${hit.a} AU • ` : '';
+planetDetailsEl.textContent = `${distText}${hit.info}`;
+infoPanel.style.display = 'block';
+} else {
+selectedPlanet = null;
+isFollowing = false;
+infoPanel.style.display = 'none';
+}
+});
+function drawEarthCompass(ex, ey, earthRadius, daysSinceJ2000) {
+if (zoom <= 110) return;
+const compassR = earthRadius + 16;
+ctx.save();
+ctx.strokeStyle = 'rgba(88, 166, 255, 0.25)';
+ctx.lineWidth = 0.8;
+ctx.setLineDash([2, 3]);
+ctx.beginPath();
+ctx.arc(ex, ey, compassR, 0, Math.PI * 2);
+ctx.stroke();
+ctx.setLineDash([]);
+const spinRad = ((280.46 + 360.985647 * daysSinceJ2000) % 360) * (Math.PI / 180);
+ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+ctx.lineWidth = 1;
+ctx.beginPath();
+ctx.moveTo(ex, ey);
+ctx.lineTo(ex + earthRadius * Math.cos(spinRad), ey - earthRadius * Math.sin(spinRad));
+ctx.stroke();
+const directions = [
+{ label: 'N', angle: -Math.PI / 2, color: '#ff7b72' },
+{ label: 'S', angle: Math.PI / 2,  color: '#8b949e' },
+{ label: 'E', angle: 0,            color: '#58a6ff' },
+{ label: 'W', angle: Math.PI,      color: '#58a6ff' }
+];
+ctx.font = 'bold 9px system-ui, sans-serif';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+for (const dir of directions) {
+const tx = ex + (compassR + 6) * Math.cos(dir.angle);
+const ty = ey + (compassR + 6) * Math.sin(dir.angle);
+ctx.strokeStyle = dir.color;
+ctx.beginPath();
+ctx.moveTo(ex + (compassR - 2) * Math.cos(dir.angle), ey + (compassR - 2) * Math.sin(dir.angle));
+ctx.lineTo(ex + (compassR + 2) * Math.cos(dir.angle), ey + (compassR + 2) * Math.sin(dir.angle));
+ctx.stroke();
+ctx.fillStyle = dir.color;
+ctx.fillText(dir.label, tx, ty);
+}
+ctx.restore();
+}
+function computeOffsets(bodies, parentX, parentY, daysSinceJ2000, zoomRatio, depth = 0) {
+for (const body of bodies) {
+let x, y, r, orbitR;
+if (depth === 0) {
+orbitR = scaleAU(body.a);
+r = body.radius * Math.pow(Math.max(zoomRatio, 0.6), 0.25);
+} else {
+const exp = depth === 1 ? 0.85 : 1.05;
+orbitR = body.distPx * Math.pow(zoomRatio, exp);
+r = body.radius * Math.pow(Math.max(zoomRatio, 0.7), depth === 1 ? 0.3 : 0.35);
+}
+const deg = (body.L0 + (360 / body.period) * daysSinceJ2000) % 360;
+const rad = (deg * Math.PI) / 180;
+x = parentX + orbitR * Math.cos(rad);
+y = parentY - orbitR * Math.sin(rad);
+body.relPos = { x, y };
+body.orbitR = orbitR;
+body.currentRadius = r;
+if (body.bodies && Array.isArray(body.bodies)) {
+computeOffsets(body.bodies, x, y, daysSinceJ2000, zoomRatio, depth + 1);
+}
+}
+}
+function drawBodies(bodies, parentScreenX, parentScreenY, cx, cy, daysSinceJ2000, depth = 0) {
+for (const body of bodies) {
+if (depth >= 2 && zoom <= 110) continue;
+const sx = cx + body.relPos.x;
+const sy = cy + body.relPos.y;
+body.screenPos = { x: sx, y: sy };
+ctx.strokeStyle = selectedPlanet === body
+? 'rgba(88, 166, 255, 0.6)'
+: depth === 0
+? 'rgba(255, 255, 255, 0.12)'
+: 'rgba(255, 255, 255, 0.15)';
+ctx.lineWidth = depth === 0 ? 1 : 0.8;
+ctx.beginPath();
+ctx.arc(parentScreenX, parentScreenY, body.orbitR, 0, Math.PI * 2);
+ctx.stroke();
+if (body.ring) {
+ctx.strokeStyle = 'rgba(234, 214, 184, 0.65)';
+ctx.lineWidth = 2.5;
+ctx.beginPath();
+ctx.ellipse(sx, sy, body.currentRadius * 2.1, body.currentRadius * 0.75, -0.35, 0, Math.PI * 2);
+ctx.stroke();
+}
+ctx.fillStyle = body.color;
+ctx.beginPath();
+ctx.arc(sx, sy, body.currentRadius, 0, Math.PI * 2);
+ctx.fill();
+if (body.name === 'Earth') {
+drawEarthCompass(sx, sy, body.currentRadius, daysSinceJ2000);
+}
+const showLabel =
+depth === 0 ||
+(depth === 1 && zoom > 110) ||
+(depth >= 2 && zoom > 350);
+if (showLabel) {
+ctx.fillStyle = depth === 0 ? '#c9d1d9' : '#e6edf3';
+ctx.font = depth === 0 ? '11px system-ui, sans-serif' : '10px system-ui, sans-serif';
+const labelOffsetX = (body.name === 'Earth' && zoom > 110) ? body.currentRadius + 28 : body.currentRadius + 4;
+ctx.fillText(body.name, sx + labelOffsetX, sy + 3);
+}
+if (body.bodies && Array.isArray(body.bodies)) {
+drawBodies(body.bodies, sx, sy, cx, cy, daysSinceJ2000, depth + 1);
+}
+}
+}
+function render(nowMs) {
+const dtSeconds = (nowMs - lastFrameMs) / 1000;
+lastFrameMs = nowMs;
+simTimeMs += dtSeconds * 1000 * timeMultiplier;
+simDateEl.textContent = new Date(simTimeMs).toUTCString() + " ( " + new Date(simTimeMs).toString().slice(16, 25) + ")";
+ctx.fillStyle = '#05070d';
+ctx.fillRect(0, 0, width, height);
+for (const s of stars) {
+ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+ctx.fillRect(s.x * width, s.y * height, s.size, s.size);
+}
+const daysSinceJ2000 = (simTimeMs - J2000_MS) / MS_PER_DAY;
+const zoomRatio = zoom / 95;
+computeOffsets(BODIES, 0, 0, daysSinceJ2000, zoomRatio, 0);
+if (isFollowing && selectedPlanet && selectedPlanet.relPos) {
+offsetX = -selectedPlanet.relPos.x;
+offsetY = -selectedPlanet.relPos.y;
+}
+const cx = width / 2 + offsetX;
+const cy = height / 2 + offsetY;
+const sunGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 34);
+sunGlow.addColorStop(0, '#fff5cc');
+sunGlow.addColorStop(0.4, '#ffae00');
+sunGlow.addColorStop(1, 'rgba(255, 140, 0, 0)');
+ctx.fillStyle = sunGlow;
+ctx.beginPath();
+ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+ctx.fill();
+drawBodies(BODIES, cx, cy, cx, cy, daysSinceJ2000, 0);
+requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
